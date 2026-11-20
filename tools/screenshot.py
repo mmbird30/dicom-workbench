@@ -1,0 +1,118 @@
+"""自动走完整个流程并截图每个页面（也用作 GUI 冒烟测试）。
+
+python tools/screenshot.py <输出截图目录> [--offscreen]
+"""
+import os
+import shutil
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
+
+if "--offscreen" in sys.argv:
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    os.environ.setdefault("QT_QPA_FONTDIR", "C:/Windows/Fonts")
+
+from PySide6.QtCore import QSettings, QTimer  # noqa: E402
+from PySide6.QtGui import QFont, QIcon  # noqa: E402
+from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
+
+from mosaic_splitter.gui import theme as T  # noqa: E402
+from synth import make_demo_study  # noqa: E402
+
+
+def wait(app, cond, timeout=120):
+    t0 = time.time()
+    while not cond():
+        app.processEvents()
+        time.sleep(0.01)
+        if time.time() - t0 > timeout:
+            raise TimeoutError
+    for _ in range(20):
+        app.processEvents()
+
+
+def main():
+    shots = Path([a for a in sys.argv[1:] if not a.startswith("--")][0])
+    shots.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="msplit_"))
+    study = work / "Subject_05S007_V11"
+    make_demo_study(study, n_times=40)
+    # 设置写到临时目录，不影响本机真实的「最近处理」记录
+    QSettings.setDefaultFormat(QSettings.IniFormat)
+    QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(work / "settings"))
+
+    app = QApplication(sys.argv[:1])
+    app.setStyle("Fusion")
+    app.setFont(QFont(T.FONT_FAMILY, 10))
+    app.setWindowIcon(QIcon(str(T.asset("app.ico"))))
+    app.setStyleSheet(T.qss())
+    QMessageBox.information = staticmethod(lambda *a, **k: None)
+    QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
+
+    from mosaic_splitter.gui.main_window import AboutDialog, MainWindow
+    w = MainWindow()
+    w.resize(1280, 840)
+    w.show()
+    wait(app, lambda: True)
+    w.grab().save(str(shots / "1_select.png"))
+
+    w.start_scan(str(study))
+    wait(app, lambda: w.stack.currentIndex() == 1)
+    w.p_review.sl_time.setValue(7)
+    w.p_review.sl_slice.setValue(20)
+    wait(app, lambda: True)
+    time.sleep(0.2)
+    wait(app, lambda: True)
+    w.grab().save(str(shots / "2_review.png"))
+    w.p_review._toggle_adv()
+    wait(app, lambda: True)
+    w.grab().save(str(shots / "2b_review_adv.png"))
+    w.p_review._toggle_adv()
+
+    out = work / "Subject_05S007_V11_split"
+    w.p_review.out_edit.setText(str(out))
+    grabbed = {"mid": False}
+
+    def grab_mid():
+        if w.stack.currentIndex() == 2 and not grabbed["mid"] and w.p_process._done > 0:
+            grabbed["mid"] = True
+            w.grab().save(str(shots / "3_process.png"))
+    timer = QTimer()
+    timer.timeout.connect(grab_mid)
+    timer.start(30)
+    # 放慢处理以便截到进度页
+    import mosaic_splitter.core.processor as P
+    orig = P.Processor._tick
+
+    def slow_tick(self, msg="", n=1):
+        if self.done % 40 == 0:
+            time.sleep(0.01)
+        return orig(self, msg, n)
+    P.Processor._tick = slow_tick
+    w.p_review._emit_start()
+    wait(app, lambda: w.stack.currentIndex() == 3, timeout=300)
+    P.Processor._tick = orig
+    timer.stop()
+    w.grab().save(str(shots / "4_done.png"))
+    res = w.p_done.result
+    print("result:", res.n_split_series, res.n_split_images, res.n_copied, res.n_errors, res.cancelled)
+    shutil.copy(res.report_path, shots / "report.html")
+
+    dlg = AboutDialog(w)
+    dlg.show()
+    wait(app, lambda: True)
+    dlg.grab().save(str(shots / "5_about.png"))
+    dlg.close()
+    w.close()
+    shutil.rmtree(work, ignore_errors=True)
+    print("screenshots ->", shots)
+    assert res.n_errors == 0 and not res.cancelled
+
+
+if __name__ == "__main__":
+    main()

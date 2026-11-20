@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>界面改版效果图</title>
+<style>
+:root{
+  --brand:#8300D8; --brand-hi:#A54BFF; --brand-soft:rgba(131,0,216,.16);
+  --bg:#0D0C11; --surface:#15141B; --raised:#1C1A24; --hover:#24212E;
+  --line:rgba(255,255,255,.06); --line2:rgba(255,255,255,.10);
+  --text:#EDEBF2; --muted:#8E8A9C; --faint:#5C5868;
+  --ok:#3DD68C; --img:#000;
+}
+[data-theme=light]{
+  --brand:#8300D8; --brand-hi:#8300D8; --brand-soft:rgba(131,0,216,.08);
+  --bg:#F6F4FA; --surface:#FFFFFF; --raised:#F4F1FA; --hover:#EEE9F7;
+  --line:rgba(20,10,40,.07); --line2:rgba(20,10,40,.12);
+  --text:#1B1726; --muted:#6E687D; --faint:#A39DB2; --img:#0A0A0C;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;background:#E9E6F0;color:#1B1726;padding:40px 0 80px}
+.page{width:1320px;margin:0 auto}
+h1{font-size:26px;font-weight:700;margin-bottom:6px}
+h2{font-size:18px;font-weight:700;margin:56px 0 6px}
+.lead{color:#6E687D;font-size:14px;line-height:1.7}
+.note{color:#6E687D;font-size:13px;line-height:1.7;margin-bottom:18px}
+.toggle{display:inline-flex;background:#fff;border-radius:8px;padding:3px;margin-top:14px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.toggle button{border:0;background:none;padding:6px 14px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer;color:#6E687D}
+.toggle button.on{background:#8300D8;color:#fff}
+
+/* 品牌色 */
+.swatches{display:flex;gap:12px}
+.sw{width:150px;border-radius:10px;overflow:hidden;background:#fff;font-size:12px}
+.sw div{height:64px}
+.sw p{padding:8px 10px;color:#6E687D}.sw b{display:block;color:#1B1726;font-size:13px}
+
+/* 图标 */
+.icons{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.ic{background:#fff;border-radius:14px;padding:22px}
+.ic .big{display:flex;align-items:flex-end;gap:18px;margin-bottom:18px}
+.ic h3{font-size:15px;margin-bottom:4px}
+.ic p{font-size:13px;color:#6E687D;line-height:1.6}
+.ic .rec{display:inline-block;font-size:11px;background:#8300D8;color:#fff;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.task{display:flex;gap:0;margin-top:14px;border-radius:8px;overflow:hidden}
+.task div{flex:1;display:flex;gap:14px;align-items:center;justify-content:center;height:44px}
+.task .d{background:#202020}.task .l{background:#F3F3F3}
+.task span{font-size:11px;color:#888}
+
+/* 窗口 */
+.win{width:1280px;height:800px;border-radius:10px;overflow:hidden;box-shadow:0 24px 60px rgba(30,10,60,.25),0 0 0 1px rgba(0,0,0,.2);background:var(--bg);color:var(--text);display:flex;flex-direction:column;font-size:13px}
+.titlebar{height:32px;display:flex;align-items:center;padding-left:12px;font-size:12px;color:var(--muted);background:var(--bg)}
+.titlebar .ctl{margin-left:auto;display:flex}.titlebar .ctl i{width:46px;text-align:center;font-style:normal;color:var(--muted)}
+.top{height:56px;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid var(--line)}
+.top .name{font-size:15px;font-weight:600;margin-left:10px}
+.steps{margin:0 auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--faint)}
+.steps .s{display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:20px}
+.steps .n{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;font-size:11px;font-weight:600}
+.steps .s.cur{color:var(--text);background:var(--brand-soft)}
+.steps .s.cur .n{background:var(--brand);border-color:var(--brand);color:#fff}
+.steps .s.done{color:var(--muted)}.steps .s.done .n{border-color:var(--brand-hi);color:var(--brand-hi)}
+.steps .sep{width:28px;height:1px;background:var(--line2)}
+.brandmark{font-weight:800;font-size:14px;color:var(--brand-hi);letter-spacing:.2px;display:flex;align-items:center;opacity:.9}
+.brandmark .o{width:.72em;height:.72em;border-radius:50%;background:currentColor;display:inline-block;margin:0 .06em}
+.linkbtn{color:var(--muted);font-size:13px;margin-left:18px}
+
+/* 首页 */
+.home{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.home h1{font-size:28px;font-weight:600;letter-spacing:.5px;margin:28px 0 10px;color:var(--text)}
+.home .sub{color:var(--muted);font-size:14px}
+.btns{display:flex;gap:12px;margin-top:30px;align-items:center}
+.primary{background:var(--brand);color:#fff;border-radius:8px;padding:10px 22px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(131,0,216,.35)}
+.ghost{color:var(--muted);font-size:13px}
+.facts{display:flex;gap:28px;margin-top:56px;color:var(--muted);font-size:13px}
+.facts span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--brand-hi);margin-right:8px;vertical-align:2px}
+.recent{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);width:640px}
+.recent .t{font-size:12px;color:var(--faint);margin-bottom:8px}
+.recent .r{display:flex;justify-content:space-between;padding:9px 12px;border-radius:8px;color:var(--muted);font-size:12.5px}
+.recent .r:hover,.recent .r.h{background:var(--surface)}
+.recent .r b{color:var(--text);font-weight:500;margin-right:10px}
+.drophint{position:absolute;inset:16px;border-radius:16px;border:1.5px dashed transparent}
+
+/* 确认页 */
+.review{flex:1;display:flex;flex-direction:column;padding:18px 24px 0;gap:14px;min-height:0}
+.summary{display:flex;align-items:center;gap:36px}
+.kv .k{font-size:11.5px;color:var(--faint);margin-bottom:3px}.kv .v{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.kv .v.b{color:var(--brand-hi)}
+.path{margin-left:auto;color:var(--muted);font-size:12px;max-width:380px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.change{color:var(--brand-hi);font-size:13px}
+.cols{flex:1;display:flex;gap:14px;min-height:0}
+.panel{background:var(--surface);border-radius:12px;display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;align-items:baseline;padding:14px 16px 10px;font-weight:600;font-size:13.5px}
+.ph small{margin-left:auto;font-weight:400;color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-weight:400;color:var(--faint);font-size:12px;text-align:left;padding:6px 10px}
+td{padding:11px 10px;color:var(--muted);border-top:1px solid var(--line)}
+tr.on td{color:var(--text)}
+tr.sel td{background:var(--brand-soft)}
+tr.sel td:first-child{box-shadow:inset 2px 0 0 var(--brand-hi)}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--line2);display:inline-grid;place-items:center}
+.cb.on{background:var(--brand);border-color:var(--brand)}
+.cb.on::after{content:"";width:7px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.tag{font-size:11px;padding:2px 7px;border-radius:4px;background:var(--brand-soft);color:var(--brand-hi);font-weight:600}
+.tag.p{background:transparent;color:var(--faint);font-weight:400;padding-left:0}
+.prev{display:flex;gap:12px;padding:0 16px;flex:1;min-height:0}
+.view{flex:1;background:var(--img);border-radius:8px;position:relative;display:grid;place-items:center;overflow:hidden}
+.view .lb{position:absolute;top:10px;left:12px;font-size:11.5px;color:rgba(255,255,255,.75)}
+.view .lb2{position:absolute;top:10px;right:12px;font-size:11px;color:rgba(255,255,255,.45);font-variant-numeric:tabular-nums}
+.sliders{padding:14px 16px 6px}
+.sl{display:flex;align-items:center;gap:14px;margin-bottom:10px;font-size:12.5px;color:var(--muted)}
+.sl .tr{flex:1;height:4px;border-radius:2px;background:var(--line2);position:relative}
+.sl .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--brand-hi)}
+.sl .tr b{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 0 4px var(--brand-soft),0 1px 3px rgba(0,0,0,.4)}
+.sl .val{width:56px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
+.geo{padding:0 16px 14px;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.bar{height:64px;display:flex;align-items:center;gap:14px;padding:0 24px;border-top:1px solid var(--line);margin-top:4px}
+.field{flex:0 0 520px;background:var(--surface);border-radius:8px;padding:8px 12px;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field b{color:var(--faint);font-weight:400;margin-right:10px}
+.opt{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px}
+.bar .count{margin-left:auto;color:var(--muted);font-size:12.5px}.bar .count b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Mosaic 序列拆分工具 · 界面改版效果图</h1>
+  <p class="lead">这是静态效果图，用来确认视觉方向，功能和流程不变。品牌色取自 HOLAcare logo 的 <b>#8300D8</b>。</p>
+  <div class="toggle" id="tg"><button class="on" data-t="dark">深色（推荐）</button><button data-t="light">浅色</button></div>
+
+  <h2>1. 品牌色的用法</h2>
+  <p class="note">纯品牌紫在深色背景上偏暗，所以分两档使用：实心按钮、选中框用原色，深色背景上的文字和细线用提亮色。其他元素全部用带一点紫调的中性灰，界面里只有这一种彩色。</p>
+  <div class="swatches">
+    <div class="sw"><div style="background:#8300D8"></div><p><b>#8300D8</b>品牌紫 · 按钮/选中</p></div>
+    <div class="sw"><div style="background:#A54BFF"></div><p><b>#A54BFF</b>提亮紫 · 深色上的文字</p></div>
+    <div class="sw"><div style="background:#0D0C11"></div><p><b>#0D0C11</b>背景</p></div>
+    <div class="sw"><div style="background:#15141B"></div><p><b>#15141B</b>面板</p></div>
+    <div class="sw"><div style="background:#F4EFFF"></div><p><b>#F4EFFF</b>Logo 底色 · 浅色主题</p></div>
+  </div>
+
+  <h2>2. 应用图标：三个方案</h2>
+  <p class="note">都用品牌紫做底色、白色图形，保证缩到任务栏 16px 时仍能认出来。下排是 48 / 32 / 24 / 16 px 的实际效果。</p>
+  <div class="icons">
+    <div class="ic" data-icon="stack"><h3>A. 拼图 → 层叠<span class="rec">推荐</span></h3><p>顶层是带十字分格的切片，下面叠着两层，直接表达“把拼图拆成一层一层”。</p></div>
+    <div class="ic" data-icon="dot"><h3>B. 切开的圆点</h3><p>用 logo 里实心圆 “O” 做主体，切成四块、抽出一块，和公司品牌联系最紧。</p></div>
+    <div class="ic" data-icon="grid"><h3>C. 抽离一格</h3><p>3×3 网格里一格被抽出来浮起，最极简，但和其他“网格类”应用容易撞。</p></div>
+  </div>
+
+  <h2>3. 首页（选择数据）</h2>
+  <p class="note">变化：
+    ① 步骤条收进顶栏，不再单独占一行；
+    ② 去掉大虚线框，整个窗口都能拖入，正中放一张“拼图 → 单层”的示意图；
+    ③ 三张特性卡改成一行小字；
+    ④ 底部新增“最近处理”（新功能，可选）；
+    ⑤ 右上角放 HOLAcare 字标。</p>
+  <div class="win" id="w1"></div>
+
+  <h2>4. 确认序列页</h2>
+  <p class="note">变化：
+    ① 检查信息不再装进卡片，直接排成一行；
+    ② 面板去掉描边，只靠底色区分；
+    ③ 非 Mosaic 序列整体变灰，要拆的序列用品牌紫标出；
+    ④ 预览区用纯黑底，和阅片软件一致；
+    ⑤ 底部操作栏固定，主按钮唯一。</p>
+  <div class="win" id="w2"></div>
+</div>
+
+<script>
+// ---------- 图标 ----------
+const ICON = {
+  stack: () => {
+    const sl = (y, op, grid) => `<path d="M12 ${y}L32 ${y-9.5}L52 ${y}L32 ${y+9.5}Z" fill="#fff" fill-opacity="${op}"/>` +
+      (grid ? `<path d="M22 ${y-4.75}L42 ${y+4.75}M42 ${y-4.75}L22 ${y+4.75}" stroke="#8300D8" stroke-width="2.2" stroke-linecap="round"/>` : "");
+    return sl(43, .38) + sl(35, .66) + sl(25, 1, true);
+  },
+  dot: () => {
+    const q = (a, dx, dy) => {
+      const r = 17, c = 32, a0 = a*Math.PI/180, a1 = (a+90)*Math.PI/180;
+      return `<path transform="translate(${dx} ${dy})" d="M${c} ${c}L${c+r*Math.cos(a0)} ${c+r*Math.sin(a0)}A${r} ${r} 0 0 1 ${c+r*Math.cos(a1)} ${c+r*Math.sin(a1)}Z" fill="#fff"/>`;
+    };
+    return q(180,-1.6,-1.6) + q(270,1.6,-1.6) + q(90,-1.6,1.6) + q(0,5.5,5.5);
+  },
+  grid: () => {
+    let s = "";
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      if (r === 2 && c === 2) continue;
+      s += `<rect x="${15+c*12}" y="${15+r*12}" width="9" height="9" rx="2.2" fill="#fff" fill-opacity=".42"/>`;
+    }
+    return s + `<rect x="39" y="39" width="9" height="9" rx="2.2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>` +
+      `<rect x="42" y="42" width="11" height="11" rx="2.6" fill="#fff"/>`;
+  },
+};
+const icon = (k, px) => `<svg width="${px}" height="${px}" viewBox="0 0 64 64"><defs><linearGradient id="g${k}${px}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9418F0"/><stop offset="1" stop-color="#6A00B4"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="14" fill="url(#g${k}${px})"/>${ICON[k]()}</svg>`;
+document.querySelectorAll(".ic").forEach(el => {
+  const k = el.dataset.icon;
+  el.insertAdjacentHTML("afterbegin", `<div class="big">${icon(k,128)}${icon(k,48)}${icon(k,32)}${icon(k,24)}${icon(k,16)}</div>`);
+  el.insertAdjacentHTML("beforeend", `<div class="task"><div class="d">${icon(k,24)}${icon(k,16)}<span>深色任务栏</span></div><div class="l">${icon(k,24)}${icon(k,16)}<span>浅色任务栏</span></div></div>`);
+});
+
+// ---------- 模拟脑切片 ----------
+function drawSlice(ctx, x, y, w, h, k, n, t) {
+  const f = Math.sin(Math.PI * (k + .7) / (n + .4));       // 层面越靠两端越小
+  const rx = w * .40 * Math.pow(f, .6), ry = h * .46 * Math.pow(f, .6);
+  if (rx < 1) return;
+  const cx = x + w/2, cy = y + h/2;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(rx, ry));
+  const b = 150 + 25*Math.sin(t + k);
+  g.addColorStop(0, `rgb(${b*.75},${b*.75},${b*.75})`); g.addColorStop(.82, `rgb(${b},${b},${b})`); g.addColorStop(1, "rgb(60,60,60)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill();
+  if (f > .55) {                                           // 脑室
+    ctx.fillStyle = "rgba(235,235,235,.9)";
+    const vw = rx*.12, vh = ry*.34*f;
+    ctx.beginPath(); ctx.ellipse(cx - rx*.17, cy, vw, vh, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + rx*.17, cy, vw, vh, 0, 0, 7); ctx.fill();
+  }
+}
+function mosaicCanvas(size, n, hi) {
+  const c = document.createElement("canvas"), dpr = 2;
+  c.width = c.height = size*dpr; c.style.width = c.style.height = size + "px";
+  const ctx = c.getContext("2d"); ctx.scale(dpr, dpr);
+  const g = Math.ceil(Math.sqrt(n)), cell = size / g;
+  for (let k = 0; k < n; k++) {
+    const x = (k % g) * cell, y = Math.floor(k / g) * cell;
+    drawSlice(ctx, x+cell*.08, y+cell*.08, cell*.84, cell*.84, k, n, 1);
+    if (k === hi) { ctx.strokeStyle = "#A54BFF"; ctx.lineWidth = 1.5; ctx.strokeRect(x+1, y+1, cell-2, cell-2); }
+  }
+  return c;
+}
+function sliceCanvas(size, k, n) {
+  const c = document.createElement("canvas"), dpr = 2;
+  c.width = c.height = size*dpr; c.style.width = c.style.height = size + "px";
+  const ctx = c.getContext("2d"); ctx.scale(dpr, dpr); ctx.imageSmoothingEnabled = false;
+  drawSlice(ctx, 0, 0, size, size, k, n, 1);
+  return c;
+}
+
+// ---------- 公共部件 ----------
+const brand = `<span class="brandmark">H<span class="o"></span>LAcare</span>`;
+const titlebar = `<div class="titlebar">Mosaic 序列拆分工具<div class="ctl"><i>—</i><i>☐</i><i>✕</i></div></div>`;
+const steps = cur => {
+  const names = ["选择数据", "确认序列", "拆分", "完成"];
+  return `<div class="steps">` + names.map((s, i) =>
+    `${i ? '<span class="sep"></span>' : ''}<span class="s ${i === cur ? 'cur' : i < cur ? 'done' : ''}"><span class="n">${i < cur ? '✓' : i+1}</span>${s}</span>`).join("") + `</div>`;
+};
+const topbar = cur => `<div class="top">${icon("stack",26)}<span class="name">Mosaic 序列拆分</span>${steps(cur)}${brand}<span class="linkbtn">关于</span></div>`;
+
+// ---------- 首页 ----------
+document.getElementById("w1").innerHTML = titlebar + topbar(0) + `
+<div class="home">
+  <div id="hero"></div>
+  <h1>把 Mosaic 拼图拆分为单层 DICOM</h1>
+  <div class="sub">把检查文件夹拖入窗口任意位置，自动识别 Siemens BOLD / DTI 等 Mosaic 序列</div>
+  <div class="btns"><span class="primary">选择文件夹</span><span class="ghost">或直接拖入</span></div>
+  <div class="facts"><span>像素无损</span><span>层面位置精确重算</span><span>自动生成处理报告与 UID 对照表</span><span>原始数据只读</span></div>
+  <div class="recent"><div class="t">最近处理</div>
+    <div class="r h"><span><b>Subject_05S007_V11</b>D:\\Data\\2026-11\\Subject_05S007_V11</span><span>2 个序列 · 今天 14:20</span></div>
+    <div class="r"><span><b>Subject_03S112_V08</b>D:\\Data\\2026-11\\Subject_03S112_V08</span><span>1 个序列 · 11 月 17 日</span></div>
+  </div>
+</div>`;
+(function hero() {
+  const h = document.getElementById("hero");
+  h.style.cssText = "display:flex;align-items:center;gap:34px";
+  const m = mosaicCanvas(150, 36, 20); m.style.borderRadius = "10px"; m.style.background = "#000"; m.style.boxShadow = "0 0 0 1px var(--line2)";
+  const arrow = document.createElement("div");
+  arrow.innerHTML = `<svg width="60" height="16" viewBox="0 0 60 16"><path d="M2 8H54M47 2L55 8L47 14" fill="none" stroke="var(--brand-hi)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const st = document.createElement("div"); st.style.cssText = "position:relative;width:170px;height:150px";
+  [0, 1, 2, 3].forEach(i => {
+    const s = sliceCanvas(110, 20 - i, 36);
+    s.style.cssText = `width:110px;height:110px;position:absolute;left:${i*16}px;top:${i*10}px;border-radius:8px;background:#000;box-shadow:0 0 0 1px ${i === 3 ? 'var(--brand-hi)' : 'var(--line2)'},0 8px 20px rgba(0,0,0,.35);opacity:${.45 + i*.18}`;
+    st.appendChild(s);
+  });
+  h.append(m, arrow, st);
+})();
+
+// ---------- 确认页 ----------
+document.getElementById("w2").innerHTML = titlebar + topbar(1) + `
+<div class="review">
+  <div class="summary">
+    <div class="kv"><div class="k">患者编号</div><div class="v">DEMO001</div></div>
+    <div class="kv"><div class="k">检查日期</div><div class="v">2026-10-29</div></div>
+    <div class="kv"><div class="k">序列</div><div class="v">4</div></div>
+    <div class="kv"><div class="k">Mosaic 序列</div><div class="v b">2</div></div>
+    <div class="kv"><div class="k">DICOM 文件</div><div class="v">71</div></div>
+    <div class="path">D:\\Data\\2026-11\\Subject_05S007_V11</div><span class="change">重新选择</span>
+  </div>
+  <div class="cols">
+    <div class="panel" style="flex:0 0 560px">
+      <div class="ph">序列<small>已选 2 / 2 个 Mosaic 序列</small></div>
+      <table>
+        <tr><th style="width:36px"></th><th>序号</th><th>描述</th><th style="text-align:right">原始张数</th><th></th><th>拆分后</th></tr>
+        <tr><td></td><td>1</td><td>localizer</td><td style="text-align:right">3</td><td><span class="tag p">普通</span></td><td>原样复制</td></tr>
+        <tr><td></td><td>2</td><td>t1_mprage_sag_p2_iso</td><td style="text-align:right">8</td><td><span class="tag p">普通</span></td><td>原样复制</td></tr>
+        <tr class="on sel"><td><span class="cb on"></span></td><td>10</td><td>ep2d_bold_moco_p2</td><td style="text-align:right">40</td><td><span class="tag">MOSAIC</span></td><td>40 × 36 = <b>1,440</b></td></tr>
+        <tr class="on"><td><span class="cb on"></span></td><td>12</td><td>ep2d_bold_rest</td><td style="text-align:right">20</td><td><span class="tag">MOSAIC</span></td><td>20 × 30 = <b>600</b></td></tr>
+      </table>
+    </div>
+    <div class="panel" style="flex:1">
+      <div class="ph">预览<small>S0010 · ep2d_bold_moco_p2</small></div>
+      <div class="prev">
+        <div class="view" id="vm"><span class="lb">原始 Mosaic</span><span class="lb2">384×384 · 6×6</span></div>
+        <div class="view" id="vs"><span class="lb">第 21 层</span><span class="lb2">64×64</span></div>
+      </div>
+      <div class="sliders">
+        <div class="sl">时间点<div class="tr"><i style="width:18%"></i><b style="left:18%"></b></div><span class="val">8 / 40</span></div>
+        <div class="sl">层面　<div class="tr"><i style="width:57%"></i><b style="left:57%"></b></div><span class="val">21 / 36</span></div>
+      </div>
+      <div class="geo">层间距 4.2 mm　·　位置 (−121.4, −114.7, 29.0)　·　法向 (−0.119, −0.208, 0.971)</div>
+    </div>
+  </div>
+  <div class="bar" style="margin:0 -24px">
+    <div class="field"><b>输出到</b>D:\\Data\\2026-11\\Subject_05S007_V11_split</div><span class="change">更改</span>
+    <span class="opt"><span class="cb on"></span>同时复制其他序列</span>
+    <span class="count">将输出 <b>2,040</b> 张 · 复制 11 张</span>
+    <span class="primary">开始拆分</span>
+  </div>
+</div>`;
+document.getElementById("vm").appendChild(mosaicCanvas(250, 36, 20));
+document.getElementById("vs").appendChild(sliceCanvas(250, 20, 36));
+
+// ---------- 主题切换 ----------
+document.querySelectorAll("#tg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tg button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".win").forEach(w => w.dataset.theme = b.dataset.t);
+});
+</script>
+</body>
+</html>
