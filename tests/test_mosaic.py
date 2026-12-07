@@ -9,8 +9,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from mosaic_splitter.core import Options, Processor, scan  # noqa: E402
-from mosaic_splitter.core.csa import read_csa_image  # noqa: E402
+from dicom_workbench.core import scan  # noqa: E402
+from dicom_workbench.tools.mosaic.processor import Options, Processor  # noqa: E402
+from dicom_workbench.core.csa import read_csa_image  # noqa: E402
 from synth import make_demo_study  # noqa: E402
 
 

@@ -12,10 +12,11 @@ from . import theme as T
 
 
 def run_cli(args: list) -> int:
-    """无界面批处理：MosaicSplitter.exe --cli <输入目录> [输出目录] [--order time|slice] [--no-copy]"""
+    """无界面批处理（Mosaic 拆分）：DicomWorkbench.exe --cli <输入目录> [输出目录] [--order time|slice] [--no-copy]"""
     from pathlib import Path
 
-    from ..core import Options, Processor, scan
+    from ..core import scan
+    from ..tools.mosaic.processor import Options, Processor
     pos = [a for a in args if not a.startswith("--")]
     if not pos:
         return 2
@@ -59,8 +60,8 @@ def main(argv=None) -> int:
     from .main_window import MainWindow
     w = MainWindow()
     w.show()
-    # 支持把文件夹拖到 exe 图标上直接打开
+    # 支持把文件夹拖到 exe 图标上：选好功能后直接扫描
     args = [a for a in argv[1:] if not a.startswith("-")]
     if args:
-        w.start_scan(args[0])
+        w.pending_folder = args[0]
     return app.exec()

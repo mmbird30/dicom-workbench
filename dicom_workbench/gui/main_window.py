@@ -12,10 +12,11 @@ from PySide6.QtGui import QDesktopServices, QIcon, QPixmap
 from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QStackedWidget,
                                QVBoxLayout, QWidget)
 
-from .. import APP_ID, APP_NAME, APP_NAME_EN, ORG_NAME, VERSION
-from ..core import ScanResult, total_units
+from .. import APP_ID, APP_NAME, ORG_NAME, VERSION
+from ..core import ScanResult
 from . import theme as T
-from .pages import DonePage, ProcessPage, ReviewPage, SelectPage, button
+from .pages import DonePage, HomePage, ProcessPage, SelectPage, button
+from .registry import TOOLS
 from .widgets import BrandMark, StepIndicator, label
 from .workers import ProcessWorker, ScanWorker
 
@@ -54,20 +55,16 @@ class AboutDialog(QDialog):
         tl = QVBoxLayout()
         tl.setSpacing(2)
         tl.addWidget(label(APP_NAME, "H2"))
-        tl.addWidget(label(f"{APP_NAME_EN}  ·  版本 {VERSION}", "Muted"))
+        tl.addWidget(label(f"版本 {VERSION}", "Muted"))
         top.addLayout(tl, 1)
         lay.addLayout(top)
         lay.addSpacing(12)
         lay.addWidget(label(
-            "将 Siemens MR 设备以 Mosaic 拼图方式导出的 BOLD / DTI 等序列，"
-            "无损拆分为标准的单层 DICOM 图像，并重新计算每层的空间位置，"
-            "便于在任意 DICOM 阅片软件中逐层浏览。", "Muted", wrap=True))
+            "面向临床与科研人员的 DICOM 影像处理工具集，无需安装 Python 或使用命令行。"
+            "所有处理在本机完成，原始数据只读，每次处理生成 HTML 报告、UID 对照表与运行日志。",
+            "Muted", wrap=True))
         lay.addSpacing(8)
-        lay.addWidget(label(
-            "· 像素数据无损保留，原始数据只读\n"
-            "· 基于 CSA 头 SliceNormalVector 重算 ImagePositionPatient\n"
-            "· 新 UID 由原 UID 确定性派生，并通过 SourceImageSequence 引用原图\n"
-            "· 每次处理生成 HTML 处理报告、UID 对照表与运行日志", "Faint", wrap=True))
+        lay.addWidget(label("\n".join(f"· {t.name}：{t.summary}" for t in TOOLS), "Faint", wrap=True))
         lay.addSpacing(14)
         row = QHBoxLayout()
         if ORG_NAME:
@@ -86,9 +83,9 @@ class AboutDialog(QDialog):
 
 
 class Header(QWidget):
-    """顶栏：左侧程序名，正中步骤条，右侧品牌字标与「关于」。"""
+    """顶栏：左侧程序名与当前功能，正中步骤条，右侧「全部功能」、品牌字标与「关于」。"""
 
-    def __init__(self, steps, on_about, parent=None):
+    def __init__(self, steps, on_about, on_home, parent=None):
         super().__init__(parent)
         self.setObjectName("Header")
         self.setAttribute(Qt.WA_StyledBackground, True)
@@ -104,8 +101,15 @@ class Header(QWidget):
         ic.setPixmap(pm)
         hl.addWidget(ic)
         hl.addSpacing(10)
-        hl.addWidget(label("Mosaic 序列拆分", "AppName"))
+        hl.addWidget(label(APP_NAME, "AppName"))
+        hl.addSpacing(10)
+        self.tool_name = label("", "Muted")
+        hl.addWidget(self.tool_name)
         hl.addStretch(1)
+        self.btn_home = button("全部功能", "ghost")
+        self.btn_home.clicked.connect(on_home)
+        hl.addWidget(self.btn_home)
+        hl.addSpacing(6)
         if ORG_NAME:
             hl.addWidget(BrandMark(14))
             hl.addSpacing(10)
@@ -120,7 +124,7 @@ class Header(QWidget):
 
 
 class MainWindow(QMainWindow):
-    STEPS = ["选择数据", "确认序列", "拆分", "完成"]
+    STEPS = ["选择数据", "确认", "处理", "完成"]
 
     def __init__(self):
         super().__init__()
@@ -131,6 +135,8 @@ class MainWindow(QMainWindow):
         self.scan_worker: ScanWorker | None = None
         self.proc_worker: ProcessWorker | None = None
         self.scan_result: ScanResult | None = None
+        self.tool = None
+        self.pending_folder = ""          # 拖到 exe 上的文件夹，选好功能后扫描
 
         root = QWidget()
         root.setObjectName("Root")
@@ -139,45 +145,74 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
 
-        header = Header(self.STEPS, lambda: AboutDialog(self).exec())
-        self.steps = header.steps
-        lay.addWidget(header)
+        self.header = Header(self.STEPS, lambda: AboutDialog(self).exec(), self.go_home)
+        self.steps = self.header.steps
+        lay.addWidget(self.header)
 
         self.stack = QStackedWidget()
+        self.p_home = HomePage(TOOLS)
         self.p_select = SelectPage()
-        self.p_review = ReviewPage()
         self.p_process = ProcessPage()
         self.p_done = DonePage()
-        for p in (self.p_select, self.p_review, self.p_process, self.p_done):
+        self.reviews = {}                 # tool.key -> 确认页，用到时再创建
+        for p in (self.p_home, self.p_select, self.p_process, self.p_done):
             self.stack.addWidget(p)
         lay.addWidget(self.stack, 1)
 
+        self.p_home.toolSelected.connect(self.open_tool)
         self.p_select.folderSelected.connect(self.start_scan)
         self.settings = QSettings(APP_ID, APP_ID)
-        self.p_select.set_recent(self._recent())
-        self.p_review.back.connect(lambda: self.go(0))
-        self.p_review.start.connect(self.start_process)
         self.p_process.cancel.connect(self._cancel_process)
         self.p_done.restart.connect(lambda: self.go(0))
         self.p_done.btn_open.clicked.connect(lambda: open_path(self.p_done.result.output_dir))
         self.p_done.btn_report.clicked.connect(
             lambda: self.p_done.result.report_path and open_path(self.p_done.result.report_path))
         self.setAcceptDrops(True)
+        self.go_home()
 
     def showEvent(self, e):
         super().showEvent(e)
         dark_title_bar(self)
 
+    @property
+    def p_review(self):
+        return self.reviews[self.tool.key]
+
+    def go_home(self):
+        if (self.proc_worker and self.proc_worker.isRunning()) or (self.scan_worker and self.scan_worker.isRunning()):
+            return
+        self.stack.setCurrentWidget(self.p_home)
+        self.steps.setVisible(False)
+        self.header.btn_home.setVisible(False)
+        self.header.tool_name.setText("")
+
+    def open_tool(self, tool):
+        self.tool = tool
+        if tool.key not in self.reviews:
+            page = self.reviews[tool.key] = tool.review_page()
+            page.back.connect(lambda: self.go(0))
+            page.start.connect(self.start_process)
+            self.stack.addWidget(page)
+        self.p_select.set_tool(tool)
+        self.header.tool_name.setText(f"/  {tool.name}")
+        self.go(0)
+        if self.pending_folder:
+            folder, self.pending_folder = self.pending_folder, ""
+            self.start_scan(folder)
+
     def go(self, i: int):
-        self.stack.setCurrentIndex(i)
+        """功能内的四步：0 选择数据 / 1 确认 / 2 处理 / 3 完成。"""
+        self.stack.setCurrentWidget((self.p_select, self.p_review, self.p_process, self.p_done)[i])
         self.steps.set_current(i)
+        self.steps.setVisible(True)
+        self.header.btn_home.setVisible(i in (0, 1, 3))
         if i == 0:
             self.p_select.set_busy(False)
             self.p_select.set_recent(self._recent())
 
-    # 整个窗口都可以拖入文件夹（仅在第一步）
+    # 整个窗口都可以拖入文件夹（仅在选择数据页）
     def dragEnterEvent(self, e):
-        if self.stack.currentIndex() == 0 and e.mimeData().hasUrls():
+        if self.stack.currentWidget() is self.p_select and e.mimeData().hasUrls():
             e.acceptProposedAction()
 
     def dropEvent(self, e):
@@ -212,10 +247,9 @@ class MainWindow(QMainWindow):
         self._remember(res)
         self.p_review.load(res)
         self.go(1)
-        if not res.mosaic_series:
-            QMessageBox.information(self, APP_NAME,
-                                    "该检查中没有检测到 Mosaic 序列，无需拆分。\n\n"
-                                    "Mosaic 序列通常来自 Siemens 设备的 BOLD / DTI 扫描。")
+        notice = self.tool.scan_notice(res) if self.tool.scan_notice else ""
+        if notice:
+            QMessageBox.information(self, APP_NAME, notice)
 
     def _scan_failed(self, msg: str):
         self.p_select.set_busy(False)
@@ -232,8 +266,7 @@ class MainWindow(QMainWindow):
 
     def _remember(self, res: ScanResult):
         path = str(res.root)
-        n = len(res.mosaic_series)
-        meta = f"{n} 个 Mosaic 序列 · {datetime.now():%m-%d %H:%M}" if n else f"无 Mosaic · {datetime.now():%m-%d %H:%M}"
+        meta = f"{len(res.series)} 个序列 · {datetime.now():%m-%d %H:%M}"
         items = [x for x in self._recent() if x["path"] != path]
         items.insert(0, {"path": path, "meta": meta})
         try:
@@ -242,7 +275,7 @@ class MainWindow(QMainWindow):
             pass
 
     # ------------------------------------------------------------ 处理
-    def start_process(self, selected: list, out_dir: str, opts):
+    def start_process(self, out_dir: str, factory):
         if not out_dir:
             QMessageBox.warning(self, APP_NAME, "请填写输出位置")
             return
@@ -263,8 +296,8 @@ class MainWindow(QMainWindow):
             if r != QMessageBox.Yes:
                 return
         self.go(2)
-        self.proc_worker = ProcessWorker(self.scan_result, selected, str(out), opts, self)
-        self.p_process.begin(total_units(self.scan_result, selected, opts))
+        self.proc_worker = ProcessWorker(factory, str(out), self)
+        self.p_process.begin(self.proc_worker.job.total, f"正在{self.tool.verb}")
         self.proc_worker.progress.connect(self.p_process.on_progress)
         self.proc_worker.log.connect(self.p_process.on_log)
         self.proc_worker.done.connect(self._process_done)
@@ -277,7 +310,7 @@ class MainWindow(QMainWindow):
 
     def _process_done(self, res):
         self.p_process.finish()
-        self.p_done.show_result(res, open_path)
+        self.p_done.show_result(res, self.tool, open_path)
         self.go(3)
         if not (res.cancelled or res.fatal_error):
             self.steps.set_current(4)      # 全部步骤打勾

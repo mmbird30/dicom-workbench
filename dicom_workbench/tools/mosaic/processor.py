@@ -1,13 +1,10 @@
 """拆分 / 复制处理，支持进度回调与取消。"""
 from __future__ import annotations
 
-import getpass
-import platform
 import re
 import shutil
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
@@ -17,10 +14,10 @@ from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.sequence import Sequence
 from pydicom.uid import ExplicitVRLittleEndian, generate_uid
 
-from .. import APP_NAME, VERSION
-from .csa import TAG_CSA_IMAGE_HEADER, read_csa_image
-from .mosaic import TAG_N_IMAGES_IN_MOSAIC, geometry, tiles
-from .scanner import Cancelled, ScanResult, SeriesInfo
+from ...core.csa import TAG_CSA_IMAGE_HEADER, read_csa_image
+from ...core.job import Job, JobResult
+from ...core.mosaic import TAG_N_IMAGES_IN_MOSAIC, geometry, tiles
+from ...core.scanner import Cancelled, ScanResult, SeriesInfo
 
 
 @dataclass
@@ -47,21 +44,10 @@ class SeriesResult:
 
 
 @dataclass
-class ProcessResult:
-    input_dir: Path
-    output_dir: Path
-    options: Options
-    started: datetime
-    finished: datetime | None = None
+class ProcessResult(JobResult):
+    options: Options | None = None
     series_results: list = field(default_factory=list)
     uid_rows: list = field(default_factory=list)
-    cancelled: bool = False
-    fatal_error: str = ""
-    operator: str = ""
-    host: str = ""
-    log_path: Path | None = None
-    report_path: Path | None = None
-    mapping_path: Path | None = None
 
     @property
     def n_split_series(self):
@@ -79,14 +65,11 @@ class ProcessResult:
     def n_errors(self):
         return sum(len(r.errors) for r in self.series_results) + (1 if self.fatal_error else 0)
 
-    @property
-    def seconds(self):
-        end = self.finished or datetime.now()
-        return (end - self.started).total_seconds()
+    def stat_cards(self) -> list:
+        return [("拆分序列", str(self.n_split_series), False),
+                ("拆分输出图像", f"{self.n_split_images:,}", True),
+                ("原样复制图像", f"{self.n_copied:,}", False)]
 
-
-ProgressFn = Callable[[int, int, str], None]
-LogFn = Callable[[str, str], None]          # (level, message) level: info/ok/warn/error
 
 _SAFE = re.compile(r"[^0-9A-Za-z._\-一-鿿]+")
 _DROP_TAGS = (TAG_N_IMAGES_IN_MOSAIC, TAG_CSA_IMAGE_HEADER, (0x0028, 0x0106), (0x0028, 0x0107))
@@ -115,80 +98,34 @@ def total_units(scan: ScanResult, selected: list, opts: Options) -> int:
     return n
 
 
-class Processor:
+class Processor(Job):
     def __init__(self, scan: ScanResult, selected_uids: list, out_dir: str | Path, opts: Options,
-                 progress: ProgressFn | None = None, log: LogFn | None = None,
-                 cancelled: Callable[[], bool] | None = None):
-        self.scan, self.selected = scan, set(selected_uids)
-        self.out_dir, self.opts = Path(out_dir), opts
-        self._progress, self._log_cb = progress, log
-        self._cancelled = cancelled or (lambda: False)
-        self.done = 0
-        self.total = max(1, total_units(scan, list(self.selected), opts))
-        self._log_lines: list = []
+                 progress=None, log=None, cancelled: Callable[[], bool] | None = None):
+        self.selected, self.opts = set(selected_uids), opts
+        super().__init__(scan, out_dir, progress, log, cancelled)
 
-    # ----------------------------------------------------------------- 工具
-    def log(self, level: str, msg: str):
-        stamp = datetime.now().strftime("%H:%M:%S")
-        self._log_lines.append(f"[{stamp}] [{level.upper():5}] {msg}")
-        if self._log_cb:
-            self._log_cb(level, msg)
+    def count_units(self) -> int:
+        return total_units(self.scan, list(self.selected), self.opts)
 
-    def _tick(self, msg: str = "", n: int = 1):
-        self.done += n
-        if self._progress:
-            self._progress(self.done, self.total, msg)
+    def new_result(self, **kw) -> ProcessResult:
+        return ProcessResult(options=self.opts, **kw)
 
-    def _check_cancel(self):
-        if self._cancelled():
-            raise Cancelled()
+    def process(self, res: ProcessResult):
+        for s in self.scan.series:
+            self.check_cancel()
+            if s.is_mosaic and s.series_uid in self.selected:
+                res.series_results.append(self._split_series(s, res))
+            elif not s.is_mosaic and self.opts.copy_others:
+                res.series_results.append(self._copy_series(s))
 
-    # ----------------------------------------------------------------- 主流程
-    def run(self) -> ProcessResult:
-        res = ProcessResult(self.scan.root, self.out_dir, self.opts, datetime.now())
-        try:
-            res.operator = getpass.getuser()
-        except Exception:
-            res.operator = ""
-        res.host = platform.node()
-        in_res = self.scan.root.resolve()
-        out_res = self.out_dir.resolve()
-        if out_res == in_res or in_res in out_res.parents:
-            raise ValueError("输出文件夹不能是输入文件夹或其子文件夹")
-        self.out_dir.mkdir(parents=True, exist_ok=True)
-        self.log("info", f"{APP_NAME} v{VERSION}")
-        self.log("info", f"输入：{in_res}")
-        self.log("info", f"输出：{out_res}")
-        try:
-            for s in self.scan.series:
-                self._check_cancel()
-                if s.is_mosaic and s.series_uid in self.selected:
-                    res.series_results.append(self._split_series(s, res))
-                elif not s.is_mosaic and self.opts.copy_others:
-                    res.series_results.append(self._copy_series(s))
-        except Cancelled:
-            res.cancelled = True
-            self.log("warn", "用户已取消，已处理的文件保留在输出目录中")
-        except Exception as e:  # 致命错误也要落盘日志与报告
-            res.fatal_error = str(e)
-            self.log("error", f"处理中断：{e}")
-        res.finished = datetime.now()
-        self.log("ok" if not res.n_errors else "warn",
-                 f"结束：拆分 {res.n_split_series} 个序列共 {res.n_split_images} 张，"
-                 f"复制 {res.n_copied} 张，错误 {res.n_errors} 个，用时 {res.seconds:.1f} 秒")
-        self._write_outputs(res)
-        return res
+    def summary(self, res: ProcessResult) -> str:
+        return (f"结束：拆分 {res.n_split_series} 个序列共 {res.n_split_images} 张，"
+                f"复制 {res.n_copied} 张，错误 {res.n_errors} 个，用时 {res.seconds:.1f} 秒")
 
-    def _write_outputs(self, res: ProcessResult):
+    def write_reports(self, res: ProcessResult, stamp: str):
         from .report import write_mapping_csv, write_report
-        stamp = res.started.strftime("%Y%m%d_%H%M%S")
-        try:
-            res.mapping_path = write_mapping_csv(res, self.out_dir / f"UID对照表_{stamp}.csv")
-            res.report_path = write_report(res, self.out_dir / f"处理报告_{stamp}.html")
-        except Exception as e:
-            self.log("error", f"生成报告失败：{e}")
-        res.log_path = self.out_dir / f"处理日志_{stamp}.txt"
-        res.log_path.write_text("\n".join(self._log_lines) + "\n", encoding="utf-8")
+        res.mapping_path = write_mapping_csv(res, self.out_dir / f"UID对照表_{stamp}.csv")
+        res.report_path = write_report(res, self.out_dir / f"处理报告_{stamp}.html")
 
     # ----------------------------------------------------------------- 复制
     def _copy_series(self, s: SeriesInfo) -> SeriesResult:
@@ -198,7 +135,7 @@ class Processor:
         sdir.mkdir(parents=True, exist_ok=True)
         used = set()
         for p, _key, _m in s.files:
-            self._check_cancel()
+            self.check_cancel()
             name = p.name
             i = 1
             while name.lower() in used:
@@ -211,7 +148,7 @@ class Processor:
             except Exception as e:
                 r.errors.append((str(p), str(e)))
                 self.log("error", f"复制失败 {p}: {e}")
-            self._tick(f"复制 {s.display_name}")
+            self.tick(f"复制 {s.display_name}")
         r.seconds = time.perf_counter() - t0
         self.log("info", f"[复制] {s.display_name}：{r.n_output} 张")
         return r
@@ -233,7 +170,7 @@ class Processor:
             self.log("warn", w)
 
         for t, (p, _key, _m) in enumerate(mosaic_files):
-            self._check_cancel()
+            self.check_cancel()
             try:
                 ds = pydicom.dcmread(p, force=True)
                 csa = read_csa_image(ds)
@@ -249,7 +186,7 @@ class Processor:
             except Exception as e:
                 r.errors.append((str(p), str(e)))
                 self.log("error", f"读取失败 {p.name}: {e}")
-                self._tick(f"拆分 {s.display_name}", s.n_slices or 1)
+                self.tick(f"拆分 {s.display_name}", s.n_slices or 1)
                 continue
 
             for k, tile in tiles(arr, geo):
@@ -275,7 +212,7 @@ class Processor:
                 except Exception as e:
                     r.errors.append((str(p), f"第 {k + 1} 层：{e}"))
                     self.log("error", f"写出失败 {p.name} 第 {k + 1} 层: {e}")
-                self._tick(f"拆分 {s.display_name}  时间点 {t + 1}/{n_times}")
+                self.tick(f"拆分 {s.display_name}  时间点 {t + 1}/{n_times}")
 
         r.seconds = time.perf_counter() - t0
         self.log("ok" if not r.errors else "warn",

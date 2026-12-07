@@ -29,7 +29,7 @@ MONO_FAMILY = "Cascadia Mono, Consolas"
 
 def asset(name: str) -> Path:
     if getattr(sys, "frozen", False):
-        base = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "mosaic_splitter" / "assets"
+        base = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "dicom_workbench" / "assets"
     else:
         base = Path(__file__).resolve().parents[1] / "assets"
     return base / name
@@ -79,6 +79,8 @@ QPushButton[kind="link"] {{ background: transparent; border: none; color: {ACCEN
 QPushButton[kind="link"]:hover {{ color: #C58BFF; }}
 QPushButton[kind="recent"] {{ background: transparent; text-align: left; padding: 9px 12px; color: {MUTED}; font-size: 12.5px; }}
 QPushButton[kind="recent"]:hover {{ background: {SURFACE}; color: {TEXT}; }}
+QPushButton[kind="toolcard"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 12px; padding: 0; }}
+QPushButton[kind="toolcard"]:hover {{ background: {SURFACE2}; border-color: {ACCENT_HI}; }}
 
 QLineEdit, QSpinBox, QComboBox {{ background: {SURFACE}; border: 1px solid transparent; border-radius: 8px;
     padding: 7px 12px; selection-background-color: {ACCENT}; color: {TEXT}; }}

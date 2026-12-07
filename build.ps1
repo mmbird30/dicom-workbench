@@ -8,8 +8,8 @@ if (-not (Test-Path $py)) {
     & $py -m pip install -r requirements-dev.txt
 }
 
-$version = (Select-String -Path "mosaic_splitter\__init__.py" -Pattern 'VERSION = "([^"]+)"').Matches[0].Groups[1].Value
-Write-Host "== Mosaic Splitter v$version ==" -ForegroundColor Cyan
+$version = (Select-String -Path "dicom_workbench\__init__.py" -Pattern 'VERSION = "([^"]+)"').Matches[0].Groups[1].Value
+Write-Host "== DICOM Workbench v$version ==" -ForegroundColor Cyan
 
 Write-Host "[1/3] 运行测试" -ForegroundColor Cyan
 & $py -m pytest -q tests
@@ -17,7 +17,7 @@ if ($LASTEXITCODE -ne 0) { throw "测试未通过" }
 
 Write-Host "[2/3] 打包 exe" -ForegroundColor Cyan
 if (Test-Path dist) { Remove-Item dist -Recurse -Force }
-& $py -m PyInstaller --noconfirm --clean MosaicSplitter.spec
+& $py -m PyInstaller --noconfirm --clean DicomWorkbench.spec
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller 失败" }
 
 Write-Host "[3/3] 生成安装包" -ForegroundColor Cyan

@@ -21,7 +21,7 @@ from PySide6.QtCore import QSettings, QTimer  # noqa: E402
 from PySide6.QtGui import QFont, QIcon  # noqa: E402
 from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
-from mosaic_splitter.gui import theme as T  # noqa: E402
+from dicom_workbench.gui import theme as T  # noqa: E402
 from synth import make_demo_study  # noqa: E402
 
 
@@ -54,15 +54,19 @@ def main():
     QMessageBox.information = staticmethod(lambda *a, **k: None)
     QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
 
-    from mosaic_splitter.gui.main_window import AboutDialog, MainWindow
+    from dicom_workbench.gui.main_window import AboutDialog, MainWindow
+    from dicom_workbench.gui.registry import MOSAIC, UID_REMAP
     w = MainWindow()
     w.resize(1280, 840)
     w.show()
     wait(app, lambda: True)
+    w.grab().save(str(shots / "0_home.png"))
+    w.open_tool(MOSAIC)
+    wait(app, lambda: True)
     w.grab().save(str(shots / "1_select.png"))
 
     w.start_scan(str(study))
-    wait(app, lambda: w.stack.currentIndex() == 1)
+    wait(app, lambda: w.stack.currentWidget() is w.p_review)
     w.p_review.sl_time.setValue(7)
     w.p_review.sl_slice.setValue(20)
     wait(app, lambda: True)
@@ -86,22 +90,39 @@ def main():
     timer.timeout.connect(grab_mid)
     timer.start(30)
     # 放慢处理以便截到进度页
-    import mosaic_splitter.core.processor as P
-    orig = P.Processor._tick
+    import dicom_workbench.core.job as J
+    orig = J.Job.tick
 
     def slow_tick(self, msg="", n=1):
         if self.done % 40 == 0:
             time.sleep(0.01)
         return orig(self, msg, n)
-    P.Processor._tick = slow_tick
-    w.p_review._emit_start()
-    wait(app, lambda: w.stack.currentIndex() == 3, timeout=300)
-    P.Processor._tick = orig
+    J.Job.tick = slow_tick
+    w.p_review.btn_start.click()
+    wait(app, lambda: w.stack.currentWidget() is w.p_done, timeout=300)
+    J.Job.tick = orig
     timer.stop()
     w.grab().save(str(shots / "4_done.png"))
     res = w.p_done.result
     print("result:", res.n_split_series, res.n_split_images, res.n_copied, res.n_errors, res.cancelled)
     shutil.copy(res.report_path, shots / "report.html")
+
+    assert res.n_errors == 0 and not res.cancelled
+
+    # 第二个功能：重新生成 UID
+    w.go_home()
+    w.open_tool(UID_REMAP)
+    w.start_scan(str(study))
+    wait(app, lambda: w.stack.currentWidget() is w.p_review)
+    w.grab().save(str(shots / "6_uid_review.png"))
+    w.p_review.out_edit.setText(str(work / "Subject_05S007_V11_newuid"))
+    w.p_review.btn_start.click()
+    wait(app, lambda: w.stack.currentWidget() is w.p_done, timeout=300)
+    w.grab().save(str(shots / "7_uid_done.png"))
+    res2 = w.p_done.result
+    print("uid result:", len(res2.study_map), len(res2.series_map), res2.n_written, res2.n_errors, res2.zip_path)
+    assert res2.n_errors == 0 and res2.n_written == res2.n_files > 0
+    shutil.copy(res2.report_path, shots / "report_uid.html")
 
     dlg = AboutDialog(w)
     dlg.show()
@@ -111,7 +132,6 @@ def main():
     w.close()
     shutil.rmtree(work, ignore_errors=True)
     print("screenshots ->", shots)
-    assert res.n_errors == 0 and not res.cancelled
 
 
 if __name__ == "__main__":
