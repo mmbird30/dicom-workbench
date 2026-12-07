@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -79,6 +78,11 @@ class Cancelled(Exception):
 
 def _s(v) -> str:
     return "" if v is None else str(v).strip()
+
+
+def fmt_date(d: str) -> str:
+    """DICOM 日期 20261029 -> 2026-10-29；其它格式原样返回。"""
+    return f"{d[:4]}-{d[4:6]}-{d[6:8]}" if len(d) == 8 and d.isdigit() else d
 
 
 def _int(v, default=0) -> int:

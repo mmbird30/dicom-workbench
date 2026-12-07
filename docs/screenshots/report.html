@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>处理报告 - Mosaic 序列拆分工具</title>
+<title>Mosaic 序列拆分处理报告 - DICOM Workbench</title>
 <style>
 :root { --fg:#1f2933; --muted:#62707d; --line:#e3e8ee; --accent:#8300D8; --ok:#15803d; --warn:#b45309; --bg:#f6f8fa; }
 * { box-sizing:border-box; }
@@ -38,45 +38,12 @@ td.num { text-align:right; font-variant-numeric:tabular-nums; }
 </style></head><body><div class="page">
 <header>
   <div><h1>Mosaic 序列拆分处理报告</h1>
-  <div class="sub">Mosaic 序列拆分工具 v1.0.0 · HOLAcare</div></div>
+  <div class="sub">DICOM Workbench v2.0.0 · HOLAcare</div></div>
   <div class="status ok">全部成功</div>
 </header>
-
-<div class="cards">
-  <div class="card"><div class="v">2</div><div class="k">拆分序列</div></div>
-  <div class="card"><div class="v">2,040</div><div class="k">拆分输出图像</div></div>
-  <div class="card"><div class="v">11</div><div class="k">原样复制图像</div></div>
-  <div class="card"><div class="v">9 秒</div><div class="k">处理用时</div></div>
-</div>
-
+<div class="cards"><div class="card"><div class="v">2</div><div class="k">拆分序列</div></div><div class="card"><div class="v">2,040</div><div class="k">拆分输出图像</div></div><div class="card"><div class="v">11</div><div class="k">原样复制图像</div></div><div class="card"><div class="v">9 秒</div><div class="k">处理用时</div></div></div>
 <h2>基本信息</h2>
-<table class="kv">
-<tr><th>患者编号</th><td>DEMO001</td></tr>
-<tr><th>检查日期</th><td>2026-10-29</td></tr>
-<tr><th>输入目录</th><td class="mono">C:\Users\HP\AppData\Local\Temp\msplit_brywq490\Subject_05S007_V11</td></tr>
-<tr><th>输出目录</th><td class="mono">C:\Users\HP\AppData\Local\Temp\msplit_brywq490\Subject_05S007_V11_split</td></tr>
-<tr><th>开始时间</th><td>2026-11-19 21:47:40</td></tr>
-<tr><th>结束时间</th><td>2026-11-19 21:47:48</td></tr>
-<tr><th>操作人 / 计算机</th><td>HP / DESKTOP-JMRMFEN</td></tr>
-<tr><th>处理参数</th><td>按时间点逐个体积编号；序列描述后缀「_UNMOSAIC」；序列号偏移 0；复制非 Mosaic 序列</td></tr>
-</table>
-
-<h2>序列明细</h2>
-<div class="tbl"><table>
-<tr><th>序列号</th><th>序列描述</th><th>厂商</th><th>处理</th><th>说明</th><th>输入张数</th><th>输出张数</th><th>错误</th><th>新 SeriesInstanceUID</th></tr>
-<tr><td>1</td><td>localizer</td><td>SIEMENS</td><td><span class="tag copy">复制</span></td><td>原样复制</td><td class='num'>3</td><td class='num'>3</td><td class='num'>0</td><td class='mono'>—</td></tr><tr><td>2</td><td>t1_mprage_sag_p2_iso</td><td>SIEMENS</td><td><span class="tag copy">复制</span></td><td>原样复制</td><td class='num'>8</td><td class='num'>8</td><td class='num'>0</td><td class='mono'>—</td></tr><tr><td>10</td><td>ep2d_bold_moco_p2</td><td>SIEMENS</td><td><span class="tag split">拆分</span></td><td>40 个时间点 × 36 层</td><td class='num'>40</td><td class='num'>1440</td><td class='num'>0</td><td class='mono'>1.2.826.0.1.3680043.8.498.11604343246051020731703313206664058484</td></tr><tr><td>12</td><td>ep2d_bold_rest_run2</td><td>SIEMENS</td><td><span class="tag split">拆分</span></td><td>20 个时间点 × 30 层</td><td class='num'>20</td><td class='num'>600</td><td class='num'>0</td><td class='mono'>1.2.826.0.1.3680043.8.498.23216742890927769768224807544551640722</td></tr>
-</table></div>
-
-<h2>错误与提示</h2>
-<div class="tbl"><table>
-<tr><th>序列</th><th>文件</th><th>内容</th></tr>
-<tr><td colspan="3">无</td></tr>
-</table></div>
-
-<div class="note">
-处理说明：Siemens Mosaic 图像按 NumberOfImagesInMosaic 方阵切分为单层图像，像素数据无损保留；
-每层 ImagePositionPatient 依据 CSA 头 SliceNormalVector 与 SpacingBetweenSlices 重新计算；
-拆分图像使用由原 UID 确定性派生的新 SeriesInstanceUID / SOPInstanceUID，并在 SourceImageSequence 中引用原始 Mosaic 图像。
-原始数据只读，未做任何修改。逐张 UID 对应关系见同目录下的「UID对照表」CSV 文件。
-</div>
+<table class="kv"><tr><th>患者编号</th><td>DEMO001</td></tr><tr><th>检查日期</th><td>2026-10-29</td></tr><tr><th>输入目录</th><td><span class='mono'>C:\Users\HP\AppData\Local\Temp\msplit_frrg3_tr\Subject_05S007_V11</span></td></tr><tr><th>输出目录</th><td><span class='mono'>C:\Users\HP\AppData\Local\Temp\msplit_frrg3_tr\Subject_05S007_V11_split</span></td></tr><tr><th>开始时间</th><td>2026-12-06 22:01:48</td></tr><tr><th>结束时间</th><td>2026-12-06 22:01:57</td></tr><tr><th>操作人 / 计算机</th><td>HP / DESKTOP-JMRMFEN</td></tr><tr><th>处理参数</th><td>按时间点逐个体积编号；序列描述后缀「_UNMOSAIC」；序列号偏移 0；复制非 Mosaic 序列</td></tr></table>
+<h2>序列明细</h2><div class="tbl"><table><tr><th>序列号</th><th>序列描述</th><th>厂商</th><th>处理</th><th>说明</th><th>输入张数</th><th>输出张数</th><th>错误</th><th>新 SeriesInstanceUID</th></tr><tr><td>1</td><td>localizer</td><td>SIEMENS</td><td><span class="tag copy">复制</span></td><td>原样复制</td><td>3</td><td>3</td><td>0</td><td>—</td></tr><tr><td>2</td><td>t1_mprage_sag_p2_iso</td><td>SIEMENS</td><td><span class="tag copy">复制</span></td><td>原样复制</td><td>8</td><td>8</td><td>0</td><td>—</td></tr><tr><td>10</td><td>ep2d_bold_moco_p2</td><td>SIEMENS</td><td><span class="tag split">拆分</span></td><td>40 个时间点 × 36 层</td><td>40</td><td>1440</td><td>0</td><td><span class='mono'>1.2.826.0.1.3680043.8.498.11604343246051020731703313206664058484</span></td></tr><tr><td>12</td><td>ep2d_bold_rest_run2</td><td>SIEMENS</td><td><span class="tag split">拆分</span></td><td>20 个时间点 × 30 层</td><td>20</td><td>600</td><td>0</td><td><span class='mono'>1.2.826.0.1.3680043.8.498.23216742890927769768224807544551640722</span></td></tr></table></div><h2>错误与提示</h2><div class="tbl"><table><tr><th>序列</th><th>文件</th><th>内容</th></tr><tr><td colspan="3">无</td></tr></table></div>
+<div class="note">处理说明：Siemens Mosaic 图像按 NumberOfImagesInMosaic 方阵切分为单层图像，像素数据无损保留；每层 ImagePositionPatient 依据 CSA 头 SliceNormalVector 与 SpacingBetweenSlices 重新计算；拆分图像使用由原 UID 确定性派生的新 SeriesInstanceUID / SOPInstanceUID，并在 SourceImageSequence 中引用原始 Mosaic 图像。原始数据只读，未做任何修改。逐张 UID 对应关系见同目录下的「UID对照表」CSV 文件。</div>
 </div></body></html>

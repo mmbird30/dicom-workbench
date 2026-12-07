@@ -15,7 +15,6 @@ MUTED = "#8E8A9C"
 FAINT = "#5C5868"
 ACCENT = "#8300D8"          # HOLAcare 品牌紫：实心按钮、选中
 ACCENT_HI = "#A54BFF"       # 提亮紫：深色背景上的文字、细线
-ACCENT_2 = "#A54BFF"
 ACCENT_SOFT = "rgba(131, 0, 216, 40)"   # Qt 样式表的 alpha 取 0-255
 ACCENT_HOVER = "#9418F0"
 SELECT_BG = "#29103D"        # 品牌紫 18% 叠在面板色上（表格选中行用实色，避免透明度叠加）
@@ -29,7 +28,7 @@ MONO_FAMILY = "Cascadia Mono, Consolas"
 
 def asset(name: str) -> Path:
     if getattr(sys, "frozen", False):
-        base = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "mosaic_splitter" / "assets"
+        base = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "dicom_workbench" / "assets"
     else:
         base = Path(__file__).resolve().parents[1] / "assets"
     return base / name
@@ -52,6 +51,8 @@ QToolTip {{ background: {SURFACE3}; color: {TEXT}; border: 1px solid {BORDER_HI}
 #Hero {{ font-size: 28px; font-weight: 600; }}
 #H1 {{ font-size: 22px; font-weight: 600; }}
 #H2 {{ font-size: 15px; font-weight: 600; }}
+#CardTitle {{ font-size: 17px; font-weight: 600; }}
+#CardGo {{ color: {ACCENT_HI}; font-size: 12.5px; }}
 #SectionTitle {{ font-size: 13.5px; font-weight: 600; }}
 #Muted {{ color: {MUTED}; }}
 #Faint {{ color: {FAINT}; font-size: 12px; }}
@@ -60,8 +61,8 @@ QToolTip {{ background: {SURFACE3}; color: {TEXT}; border: 1px solid {BORDER_HI}
 #ValueAccent {{ font-size: 15px; font-weight: 600; color: {ACCENT_HI}; }}
 #Big {{ font-size: 40px; font-weight: 600; }}
 #Mono {{ font-family: {MONO_FAMILY}; font-size: 12px; color: {MUTED}; }}
-#Fact {{ color: {MUTED}; }}
 #Error {{ color: {ERROR}; }}
+#Warn {{ color: {WARN}; font-size: 12px; }}
 
 QPushButton {{ background: {SURFACE2}; border: none; border-radius: 8px; padding: 8px 18px; color: {TEXT}; }}
 QPushButton:hover {{ background: {SURFACE3}; }}
@@ -79,6 +80,9 @@ QPushButton[kind="link"] {{ background: transparent; border: none; color: {ACCEN
 QPushButton[kind="link"]:hover {{ color: #C58BFF; }}
 QPushButton[kind="recent"] {{ background: transparent; text-align: left; padding: 9px 12px; color: {MUTED}; font-size: 12.5px; }}
 QPushButton[kind="recent"]:hover {{ background: {SURFACE}; color: {TEXT}; }}
+QPushButton[kind="toolcard"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 16px; padding: 0; }}
+QPushButton[kind="toolcard"]:hover {{ background: {SURFACE2}; border-color: {ACCENT}; }}
+QPushButton[kind="toolcard"]:pressed {{ background: {SURFACE}; }}
 
 QLineEdit, QSpinBox, QComboBox {{ background: {SURFACE}; border: 1px solid transparent; border-radius: 8px;
     padding: 7px 12px; selection-background-color: {ACCENT}; color: {TEXT}; }}

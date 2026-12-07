@@ -6,8 +6,8 @@ from dataclasses import dataclass
 import numpy as np
 import pydicom
 
-from .csa import read_csa_image
-from .mosaic import MosaicGeometry, geometry
+from ...core.csa import read_csa_image
+from ...core.mosaic import MosaicGeometry, geometry
 
 
 @dataclass

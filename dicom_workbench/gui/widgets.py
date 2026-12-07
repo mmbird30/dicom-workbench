@@ -200,6 +200,43 @@ class HeroArt(QWidget):
         p.setOpacity(1)
 
 
+class ToolIcon(QWidget):
+    """功能图标：品牌紫底的圆角方块 + 线条图形。kind: mosaic / uid。"""
+
+    def __init__(self, kind: str, size: int = 44, parent=None):
+        super().__init__(parent)
+        self.kind = kind
+        self.setFixedSize(size, size)
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        s = self.width()
+        p.setPen(Qt.NoPen)
+        p.setBrush(soft(T.ACCENT, 46))
+        p.drawRoundedRect(QRectF(0, 0, s, s), s * .26, s * .26)
+        c = QColor(T.ACCENT_HI)
+        if self.kind == "mosaic":       # 3×3 拼图，中间一格高亮
+            cell, gap = s * .15, s * .05
+            x0 = (s - 3 * cell - 2 * gap) / 2
+            for k in range(9):
+                r = QRectF(x0 + (k % 3) * (cell + gap), x0 + (k // 3) * (cell + gap), cell, cell)
+                p.setBrush(c if k == 4 else soft(T.ACCENT_HI, 110))
+                p.drawRoundedRect(r, cell * .25, cell * .25)
+        else:                           # 两段循环箭头：重新生成
+            p.setPen(QPen(c, s * .065, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            p.setBrush(Qt.NoBrush)
+            r = QRectF(s * .28, s * .28, s * .44, s * .44)
+            p.drawArc(r, 30 * 16, 150 * 16)
+            p.drawArc(r, 210 * 16, 150 * 16)
+            h = s * .09
+            for ang in (30, 210):       # 箭头尖：画在每段弧的起点
+                a = math.radians(ang)
+                tip = QPointF(r.center().x() + r.width() / 2 * math.cos(a), r.center().y() - r.height() / 2 * math.sin(a))
+                d = -1 if ang == 30 else 1
+                p.drawPolyline([QPointF(tip.x() - h, tip.y() + d * h * .2), tip, QPointF(tip.x() + h * .2 * d, tip.y() + d * h)])
+
+
 # ------------------------------------------------------------------ 图像视图
 
 class ImageView(QWidget):

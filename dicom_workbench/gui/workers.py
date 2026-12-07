@@ -5,7 +5,7 @@ import traceback
 
 from PySide6.QtCore import QThread, Signal
 
-from ..core import Cancelled, Options, Processor, ScanResult, scan
+from ..core import Cancelled, scan
 
 
 class ScanWorker(QThread):
@@ -39,12 +39,12 @@ class ProcessWorker(QThread):
     done = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, scan_result: ScanResult, selected: list, out_dir: str, opts: Options, parent=None):
+    def __init__(self, factory, out_dir: str, parent=None):
+        """factory 由确认页给出：f(out_dir, progress=, log=, cancelled=) -> core.job.Job"""
         super().__init__(parent)
         self._cancel = False
-        self.processor = Processor(scan_result, selected, out_dir, opts,
-                                   progress=self._on_progress, log=self._on_log,
-                                   cancelled=lambda: self._cancel)
+        self.job = factory(out_dir, progress=self._on_progress, log=self.log.emit,
+                           cancelled=lambda: self._cancel)
         self._last_emit = -1
 
     def cancel(self):
@@ -57,12 +57,9 @@ class ProcessWorker(QThread):
             self._last_emit = done
             self.progress.emit(done, total, msg)
 
-    def _on_log(self, level, msg):
-        self.log.emit(level, msg)
-
     def run(self):
         try:
-            self.done.emit(self.processor.run())
+            self.done.emit(self.job.run())
         except Exception as e:
             traceback.print_exc()
             self.failed.emit(str(e))

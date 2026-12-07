@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-ASSETS = Path(__file__).resolve().parents[1] / "mosaic_splitter" / "assets"
+ASSETS = Path(__file__).resolve().parents[1] / "dicom_workbench" / "assets"
 K = 16                      # 64 网格 → 1024 像素
 S = 64 * K
 BRAND = (131, 0, 216)
