@@ -52,6 +52,8 @@ QToolTip {{ background: {SURFACE3}; color: {TEXT}; border: 1px solid {BORDER_HI}
 #Hero {{ font-size: 28px; font-weight: 600; }}
 #H1 {{ font-size: 22px; font-weight: 600; }}
 #H2 {{ font-size: 15px; font-weight: 600; }}
+#CardTitle {{ font-size: 17px; font-weight: 600; }}
+#CardGo {{ color: {ACCENT_HI}; font-size: 12.5px; }}
 #SectionTitle {{ font-size: 13.5px; font-weight: 600; }}
 #Muted {{ color: {MUTED}; }}
 #Faint {{ color: {FAINT}; font-size: 12px; }}
@@ -79,8 +81,9 @@ QPushButton[kind="link"] {{ background: transparent; border: none; color: {ACCEN
 QPushButton[kind="link"]:hover {{ color: #C58BFF; }}
 QPushButton[kind="recent"] {{ background: transparent; text-align: left; padding: 9px 12px; color: {MUTED}; font-size: 12.5px; }}
 QPushButton[kind="recent"]:hover {{ background: {SURFACE}; color: {TEXT}; }}
-QPushButton[kind="toolcard"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 12px; padding: 0; }}
-QPushButton[kind="toolcard"]:hover {{ background: {SURFACE2}; border-color: {ACCENT_HI}; }}
+QPushButton[kind="toolcard"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 16px; padding: 0; }}
+QPushButton[kind="toolcard"]:hover {{ background: {SURFACE2}; border-color: {ACCENT}; }}
+QPushButton[kind="toolcard"]:pressed {{ background: {SURFACE}; }}
 
 QLineEdit, QSpinBox, QComboBox {{ background: {SURFACE}; border: 1px solid transparent; border-radius: 8px;
     padding: 7px 12px; selection-background-color: {ACCENT}; color: {TEXT}; }}

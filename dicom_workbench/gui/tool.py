@@ -15,5 +15,6 @@ class Tool:
     verb: str                    # 动作名：「正在{verb}」「{verb}完成」
     done_sub: str                # 全部成功时完成页的说明
     review_page: type            # gui.pages.ReviewBase 的子类
+    icon: str                    # widgets.ToolIcon 的图形：mosaic / uid
     hero_art: type | None = None
     scan_notice: Callable | None = None   # f(ScanResult) -> str，非空时扫描后弹出提示

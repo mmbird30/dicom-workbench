@@ -326,6 +326,7 @@ TOOL = Tool(
     verb="拆分",
     done_sub="所有选中的 Mosaic 序列已成功拆分为单层 DICOM，可直接导入阅片软件。",
     review_page=ReviewPage,
+    icon="mosaic",
     hero_art=HeroArt,
     scan_notice=_notice,
 )

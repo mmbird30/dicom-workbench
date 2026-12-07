@@ -59,12 +59,7 @@ class AboutDialog(QDialog):
         top.addLayout(tl, 1)
         lay.addLayout(top)
         lay.addSpacing(12)
-        lay.addWidget(label(
-            "面向临床与科研人员的 DICOM 影像处理工具集，无需安装 Python 或使用命令行。"
-            "所有处理在本机完成，原始数据只读，每次处理生成 HTML 报告、UID 对照表与运行日志。",
-            "Muted", wrap=True))
-        lay.addSpacing(8)
-        lay.addWidget(label("\n".join(f"· {t.name}：{t.summary}" for t in TOOLS), "Faint", wrap=True))
+        lay.addWidget(label("DICOM 影像处理工具集。所有处理在本机完成，原始数据只读。", "Muted", wrap=True))
         lay.addSpacing(14)
         row = QHBoxLayout()
         if ORG_NAME:

@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QFileDialog, QGridLayout, QHBo
 from .. import APP_NAME
 from ..core import ScanResult
 from . import theme as T
-from .widgets import StatCard, StatusIcon, card, label, soft
+from .widgets import StatCard, StatusIcon, ToolIcon, card, label, soft
 
 
 def button(text, kind="", parent=None) -> QPushButton:
@@ -337,25 +337,31 @@ class HomePage(QWidget):
         head = label(APP_NAME, "Hero")
         head.setAlignment(Qt.AlignCenter)
         lay.addWidget(head)
-        lay.addSpacing(10)
-        sub = label("选择要使用的功能。所有处理都在本机完成，原始数据只读。", "Muted")
+        lay.addSpacing(12)
+        sub = label("本机处理 · 原始数据只读", "Muted")
         sub.setAlignment(Qt.AlignCenter)
         lay.addWidget(sub)
-        lay.addSpacing(36)
+        lay.addSpacing(44)
         grid = QGridLayout()
-        grid.setSpacing(16)
+        grid.setSpacing(20)
         for i, tool in enumerate(tools):
             b = button("", "toolcard")
-            b.setFixedSize(380, 128)
+            b.setFixedSize(400, 196)
             cl = QVBoxLayout(b)
-            cl.setContentsMargins(22, 18, 22, 18)
-            cl.setSpacing(6)
-            name = label(tool.name, "H2")
+            cl.setContentsMargins(28, 26, 28, 22)
+            cl.setSpacing(0)
+            name = label(tool.name, "CardTitle")
             desc = label(tool.summary, "Muted", wrap=True)
-            for w in (name, desc):
+            go = label("开始  →", "CardGo")
+            icon = ToolIcon(tool.icon)
+            for w in (icon, name, desc, go):
                 w.setAttribute(Qt.WA_TransparentForMouseEvents)
+            cl.addWidget(icon)
+            cl.addSpacing(18)
             cl.addWidget(name)
+            cl.addSpacing(6)
             cl.addWidget(desc, 1, Qt.AlignTop)
+            cl.addWidget(go, 0, Qt.AlignRight)
             b.clicked.connect(lambda _=False, t=tool: self.toolSelected.emit(t))
             grid.addWidget(b, i // 2, i % 2)
         row = QHBoxLayout()
@@ -376,11 +382,12 @@ class ProcessPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(80, 28, 80, 32)
-        c = card()
+        lay.setContentsMargins(0, 28, 0, 32)
+        c = QWidget()
+        c.setFixedWidth(760)
         cl = QVBoxLayout(c)
-        cl.setContentsMargins(36, 30, 36, 28)
-        cl.setSpacing(12)
+        cl.setContentsMargins(0, 0, 0, 0)
+        cl.setSpacing(14)
         top = QHBoxLayout()
         tl = QVBoxLayout()
         tl.setSpacing(4)
@@ -403,23 +410,33 @@ class ProcessPage(QWidget):
         stats.addStretch(1)
         stats.addWidget(self.lb_time)
         cl.addLayout(stats)
-        cl.addSpacing(8)
-        cl.addWidget(label("处理日志", "SectionTitle"))
-        self.log = QPlainTextEdit()
-        self.log.setReadOnly(True)
-        self.log.setMaximumBlockCount(5000)
-        cl.addWidget(self.log, 1)
+        cl.addSpacing(16)
         br = QHBoxLayout()
+        self.btn_log = button("显示详情", "ghost")
+        self.btn_log.clicked.connect(lambda: self._show_log(not self.log.isVisible()))
+        br.addWidget(self.btn_log)
         br.addStretch(1)
         self.btn_cancel = button("取消", "danger")
         self.btn_cancel.clicked.connect(self._cancel)
         br.addWidget(self.btn_cancel)
         cl.addLayout(br)
-        lay.addWidget(c, 1)
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setMaximumBlockCount(5000)
+        self.log.setFixedHeight(260)
+        self.log.setVisible(False)
+        cl.addWidget(self.log)
+        lay.addStretch(2)
+        lay.addWidget(c, 0, Qt.AlignHCenter)
+        lay.addStretch(3)
         self._t0 = 0.0
         self._timer = QTimer(self, interval=1000)
         self._timer.timeout.connect(self._tick_time)
         self._done = self._total = 0
+
+    def _show_log(self, on: bool):
+        self.log.setVisible(on)
+        self.btn_log.setText("隐藏详情" if on else "显示详情")
 
     def begin(self, total: int, title: str):
         self._t0 = time.monotonic()

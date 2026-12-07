@@ -8,7 +8,7 @@ from ...core import ScanResult
 from ...gui import theme as T
 from ...gui.pages import ReviewBase, series_table
 from ...gui.tool import Tool
-from ...gui.widgets import card, label
+from ...gui.widgets import ToolIcon, card, label
 from .processor import Options, UidRemapJob
 
 
@@ -83,4 +83,6 @@ TOOL = Tool(
     verb="生成",
     done_sub="已为所有图像生成新的 UID，可作为新检查导入 PACS 或上传。",
     review_page=ReviewPage,
+    icon="uid",
+    hero_art=lambda: ToolIcon("uid", 112),
 )
