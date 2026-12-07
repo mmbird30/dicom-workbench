@@ -81,7 +81,8 @@ class UidRemapJob(Job):
         super().__init__(scan, out_dir, progress, log, cancelled)
 
     def count_units(self) -> int:
-        return sum(len(s.files) for s in self.scan.series)
+        n = sum(len(s.files) for s in self.scan.series)
+        return n * 2 if self.opts.make_zip else n      # 打包时每个文件再算一次进度
 
     def new_result(self, **kw) -> UidResult:
         return UidResult(options=self.opts, **kw)
@@ -101,7 +102,7 @@ class UidRemapJob(Job):
                 try:
                     ds = pydicom.dcmread(p, force=True)
                     old = (str(ds.StudyInstanceUID) if "StudyInstanceUID" in ds else "",
-                           str(ds.SeriesInstanceUID), str(ds.SOPInstanceUID))
+                           str(ds.SeriesInstanceUID))
                     mapper.remap(ds)
                     meta = getattr(ds, "file_meta", None)
                     if meta is not None and "MediaStorageSOPInstanceUID" in meta:
@@ -126,13 +127,20 @@ class UidRemapJob(Job):
             res.extra_outputs.append(("压缩包", res.zip_path, "改写后的 DICOM，便于发送或上传"))
 
     def _zip(self, files: list) -> Path:
-        # 只打包本次写出的 DICOM，不含报告；放在输出文件夹旁边
+        # 放在输出文件夹旁边；先写 .part，完整写完才改名，取消或出错时不留下残缺的压缩包
         path = self.out_dir.with_name(self.out_dir.name + ".zip")
+        part = path.with_name(path.name + ".part")
         self.log("info", f"正在打包 {len(files)} 个文件…")
-        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-            for f in files:
-                self.check_cancel()
-                z.write(f, f.relative_to(self.out_dir))
+        try:
+            with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as z:
+                for f in files:
+                    self.check_cancel()
+                    z.write(f, f.relative_to(self.out_dir))
+                    self.tick("打包")
+            part.replace(path)
+        except BaseException:
+            part.unlink(missing_ok=True)
+            raise
         self.log("ok", f"压缩包：{path}")
         return path
 

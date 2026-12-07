@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-import pydicom
 from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.uid import ExplicitVRLittleEndian, JPEG2000Lossless, generate_uid
 
@@ -78,7 +77,7 @@ def phantom(n_slices: int, size: int, t: int) -> np.ndarray:
 
 def make_series(out_dir: Path, n_slices=36, tile=64, n_times=12, series_number=10,
                 description="ep2d_bold_moco_p2", patient_id="DEMO001",
-                compress_times=(), seed_name="demo") -> Truth:
+                compress_times=(), seed_name="demo", row_sp=ROW_SP, col_sp=COL_SP) -> Truth:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     a, b = np.deg2rad(12), np.deg2rad(-7)
@@ -91,7 +90,7 @@ def make_series(out_dir: Path, n_slices=36, tile=64, n_times=12, series_number=1
     m = int(np.ceil(np.sqrt(n_slices)))
     md = tile * m
     fix = (md - tile) / 2.0
-    ipp_mosaic = p0 - col_dir * ROW_SP * fix - row_dir * COL_SP * fix
+    ipp_mosaic = p0 - col_dir * row_sp * fix - row_dir * col_sp * fix
     study_uid = generate_uid(entropy_srcs=[seed_name, "study"])
     series_uid = generate_uid(entropy_srcs=[seed_name, "series", str(series_number)])
     truth = Truth(n_slices, tile, n_times, row_dir, col_dir, normal, p0, series_uid)
@@ -124,7 +123,7 @@ def make_series(out_dir: Path, n_slices=36, tile=64, n_times=12, series_number=1
         ds.ImageType = ["ORIGINAL", "PRIMARY", "M", "ND", "NORM", "MOSAIC"]
         ds.ImageOrientationPatient = [f"{v:.8f}" for v in (*row_dir, *col_dir)]
         ds.ImagePositionPatient = [f"{v:.6f}" for v in ipp_mosaic]
-        ds.PixelSpacing = [ROW_SP, COL_SP]
+        ds.PixelSpacing = [row_sp, col_sp]
         ds.SliceThickness, ds.SpacingBetweenSlices = 3.5, DZ
         ds.RepetitionTime, ds.EchoTime = 2000, 30
         ds.Rows = ds.Columns = md

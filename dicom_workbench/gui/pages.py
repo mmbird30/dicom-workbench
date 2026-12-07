@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QFileDialog, QGridLayout, QHBo
                                QPlainTextEdit, QProgressBar, QPushButton, QTableWidget, QVBoxLayout, QWidget)
 
 from .. import APP_NAME
-from ..core import ScanResult
+from ..core import ScanResult, fmt_date
 from . import theme as T
 from .widgets import StatCard, StatusIcon, ToolIcon, card, label, soft
 
@@ -22,10 +22,6 @@ def button(text, kind="", parent=None) -> QPushButton:
         b.setProperty("kind", kind)
     b.setCursor(Qt.PointingHandCursor)
     return b
-
-
-def fmt_date(d: str) -> str:
-    return f"{d[:4]}-{d[4:6]}-{d[6:8]}" if len(d) == 8 and d.isdigit() else (d or "—")
 
 
 def fmt_dur(sec: float) -> str:
@@ -247,6 +243,10 @@ class ReviewBase(QWidget):
             self.info_fields[key] = v
             il.addLayout(box)
         il.addStretch(1)
+        self.skipped = label("", "Warn")
+        self.skipped.setToolTip("如 DICOMDIR、非 DICOM 文件，或被占用、无读取权限、已损坏的文件。它们不会出现在输出中。")
+        il.addWidget(self.skipped, 0, Qt.AlignBottom)
+        il.addSpacing(16)
         self.path_label = label("", "Faint")
         il.addWidget(self.path_label, 0, Qt.AlignBottom)
         il.addSpacing(-18)
@@ -295,6 +295,7 @@ class ReviewBase(QWidget):
         self.info_fields["date"].setText(fmt_date(dates[0]) + (" 等" if len(dates) > 1 else "") if dates else "—")
         self.path_label.setText(self.path_label.fontMetrics().elidedText(str(scan.root), Qt.ElideMiddle, 420))
         self.path_label.setToolTip(str(scan.root))
+        self.skipped.setText(f"已跳过 {scan.n_skipped} 个无法识别的文件" if scan.n_skipped else "")
 
     def job_factory(self):
         raise NotImplementedError

@@ -78,3 +78,16 @@ def test_each_run_is_new(tmp_path):
     r2 = UidRemapJob(scan(root), tmp_path / "b", Options(make_zip=False)).run()
     assert r1.zip_path is None
     assert set(r1.study_map.values()).isdisjoint(r2.study_map.values())
+
+
+def test_cancel_while_zipping_leaves_no_zip(tmp_path):
+    root = tmp_path / "in"
+    make_plain_series(root, n=4)
+    calls = {"n": 0}
+
+    def cancelled():                    # 4 次改写后放行，打包到第 2 个文件时取消
+        calls["n"] += 1
+        return calls["n"] > 6
+    res = UidRemapJob(scan(root), tmp_path / "out", Options(make_zip=True), cancelled=cancelled).run()
+    assert res.cancelled and res.zip_path is None
+    assert not list(tmp_path.glob("out.zip*"))

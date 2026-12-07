@@ -275,6 +275,9 @@ class MainWindow(QMainWindow):
         if out_res == root or root in out_res.parents:
             QMessageBox.warning(self, APP_NAME, "输出文件夹不能放在检查文件夹里面，请选择其它位置。")
             return
+        if out.exists() and not out.is_dir():
+            QMessageBox.warning(self, APP_NAME, "输出位置是一个已存在的文件，请选择文件夹。")
+            return
         if out.exists() and any(out.iterdir()):
             r = QMessageBox.question(self, APP_NAME,
                                      f"输出文件夹已存在且不为空：\n{out}\n\n同名文件将被覆盖，是否继续？",

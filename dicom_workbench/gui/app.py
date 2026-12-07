@@ -13,19 +13,25 @@ from . import theme as T
 
 def run_cli(args: list) -> int:
     """无界面批处理（Mosaic 拆分）：DicomWorkbench.exe --cli <输入目录> [输出目录] [--order time|slice] [--no-copy]"""
+    import argparse
     from pathlib import Path
 
     from ..core import scan
     from ..tools.mosaic.processor import Options, Processor
-    pos = [a for a in args if not a.startswith("--")]
-    if not pos:
+    ap = argparse.ArgumentParser(prog="DicomWorkbench.exe --cli")
+    ap.add_argument("src")
+    ap.add_argument("out", nargs="?")
+    ap.add_argument("--order", choices=("time", "slice"), default="time")
+    ap.add_argument("--no-copy", action="store_true")
+    try:
+        a = ap.parse_args(args)
+    except SystemExit:
         return 2
-    src = Path(pos[0])
-    out = Path(pos[1]) if len(pos) > 1 else Path(str(src.resolve()) + "_split")
-    order = "slice" if "--order=slice" in args or ("--order" in args and "slice" in args) else "time"
-    opts = Options(order=order, copy_others="--no-copy" not in args)
+    src = Path(a.src)
+    out = Path(a.out) if a.out else Path(str(src.resolve()) + "_split")
     res_scan = scan(src)
-    res = Processor(res_scan, [s.series_uid for s in res_scan.mosaic_series], out, opts,
+    res = Processor(res_scan, [s.series_uid for s in res_scan.mosaic_series], out,
+                    Options(order=a.order, copy_others=not a.no_copy),
                     log=lambda lv, m: sys.stdout and print(m, flush=True)).run()
     return 0 if not (res.n_errors or res.cancelled) else 3
 

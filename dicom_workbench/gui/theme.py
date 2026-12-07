@@ -15,7 +15,6 @@ MUTED = "#8E8A9C"
 FAINT = "#5C5868"
 ACCENT = "#8300D8"          # HOLAcare 品牌紫：实心按钮、选中
 ACCENT_HI = "#A54BFF"       # 提亮紫：深色背景上的文字、细线
-ACCENT_2 = "#A54BFF"
 ACCENT_SOFT = "rgba(131, 0, 216, 40)"   # Qt 样式表的 alpha 取 0-255
 ACCENT_HOVER = "#9418F0"
 SELECT_BG = "#29103D"        # 品牌紫 18% 叠在面板色上（表格选中行用实色，避免透明度叠加）
@@ -62,8 +61,8 @@ QToolTip {{ background: {SURFACE3}; color: {TEXT}; border: 1px solid {BORDER_HI}
 #ValueAccent {{ font-size: 15px; font-weight: 600; color: {ACCENT_HI}; }}
 #Big {{ font-size: 40px; font-weight: 600; }}
 #Mono {{ font-family: {MONO_FAMILY}; font-size: 12px; color: {MUTED}; }}
-#Fact {{ color: {MUTED}; }}
 #Error {{ color: {ERROR}; }}
+#Warn {{ color: {WARN}; font-size: 12px; }}
 
 QPushButton {{ background: {SURFACE2}; border: none; border-radius: 8px; padding: 8px 18px; color: {TEXT}; }}
 QPushButton:hover {{ background: {SURFACE3}; }}

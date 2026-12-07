@@ -116,3 +116,27 @@ def test_output_inside_input_rejected(study):
     res_scan = scan(root)
     with pytest.raises(ValueError):
         Processor(res_scan, [], root / "out", Options()).run()
+
+
+def test_cli_default_output_with_order(tmp_path):
+    from synth import make_series
+
+    from dicom_workbench.gui.app import run_cli
+    src = tmp_path / "study"
+    make_series(src, n_slices=4, tile=16, n_times=2)
+    assert run_cli([str(src), "--order", "slice", "--no-copy"]) == 0
+    assert len(list((tmp_path / "study_split").rglob("IM*.dcm"))) == 8
+    assert not (tmp_path / "slice").exists()
+    assert run_cli([]) == 2
+
+
+def test_unequal_pixel_spacing(tmp_path):
+    # 行、列间距不同时，若两者在几何计算中写反，层位置会偏离
+    from synth import make_series
+    truth = make_series(tmp_path / "in", n_slices=9, tile=16, n_times=1, row_sp=3.0, col_sp=3.6)
+    res = Processor(scan(tmp_path / "in"), [truth.series_uid], tmp_path / "out", Options()).run()
+    assert not res.n_errors
+    for f in next(r for r in res.series_results if r.action == "split").output_dir.glob("IM*.dcm"):
+        ds = pydicom.dcmread(f)
+        k = int(ds.InStackPositionNumber) - 1
+        assert np.allclose(np.array(ds.ImagePositionPatient, float), truth.position(k), atol=1e-3), k

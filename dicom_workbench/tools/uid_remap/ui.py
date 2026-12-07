@@ -4,7 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCheckBox, QHeaderView, QTableWidgetItem, QVBoxLayout
 
-from ...core import ScanResult
+from ...core import ScanResult, fmt_date
 from ...gui import theme as T
 from ...gui.pages import ReviewBase, series_table
 from ...gui.tool import Tool
@@ -56,8 +56,7 @@ class ReviewPage(ReviewBase):
         study_no = {u: i + 1 for i, u in enumerate(dict.fromkeys(s.study_uid for s in scan.series))}
         self.table.setRowCount(len(scan.series))
         for i, s in enumerate(scan.series):
-            date = s.study_date
-            date = f"{date[:4]}-{date[4:6]}-{date[6:8]}" if len(date) == 8 else date
+            date = fmt_date(s.study_date)
             vals = [str(s.number), s.description or "(无描述)", s.modality or "—", f"{len(s.files):,}",
                     f"#{study_no[s.study_uid]}  {date} {s.study_description}".strip()]
             for c, v in enumerate(vals):

@@ -14,6 +14,11 @@ Write-Host "== DICOM Workbench v$version ==" -ForegroundColor Cyan
 Write-Host "[1/3] 运行测试" -ForegroundColor Cyan
 & $py -m pytest -q tests
 if ($LASTEXITCODE -ne 0) { throw "测试未通过" }
+# 界面冒烟测试：无窗口走完所有功能
+$smoke = Join-Path $env:TEMP "dicom_workbench_smoke"
+& $py tools\screenshot.py $smoke --offscreen
+if ($LASTEXITCODE -ne 0) { throw "界面冒烟测试未通过" }
+Remove-Item $smoke -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host "[2/3] 打包 exe" -ForegroundColor Cyan
 if (Test-Path dist) { Remove-Item dist -Recurse -Force }

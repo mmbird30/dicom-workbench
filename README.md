@@ -56,7 +56,7 @@ python -m venv .venv
 .venv\Scripts\python -m pytest -q tests                   # 测试
 .venv\Scripts\python tests\synth.py demo_data 40          # 生成合成演示数据
 .venv\Scripts\python tools\screenshot.py docs\screenshots # 走完所有功能并截图（界面冒烟测试）
-powershell -ExecutionPolicy Bypass -File build.ps1        # 测试 → 打包 exe → 生成安装包（需 Inno Setup 6）
+powershell -ExecutionPolicy Bypass -File build.ps1        # 测试 → 界面冒烟测试 → 打包 exe → 生成安装包（需 Inno Setup 6）
 ```
 
 版本号在 `dicom_workbench/__init__.py` 中修改，构建脚本与安装包自动读取。
@@ -65,7 +65,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1        # 测试 → 打包 ex
 
 ```
 dicom_workbench/
-├─ core/      公共逻辑：目录扫描、Job 基类（进度 / 取消 / 日志 / 报告）、报告骨架、DICOM 解析
+├─ core/      公共逻辑：目录扫描、Job 基类（进度 / 取消 / 日志）、DICOM 解析
 ├─ tools/     各功能，互不依赖；每个功能含 processor.py（处理逻辑）与 ui.py（确认页 + 功能描述）
 │  ├─ mosaic/
 │  └─ uid_remap/
