@@ -57,6 +57,8 @@ def main():
     from dicom_workbench.gui.main_window import AboutDialog, MainWindow
     from dicom_workbench.gui.registry import MOSAIC, UID_REMAP
     w = MainWindow()
+    # 主窗口用的是注册表；换成临时文件，截图里不出现本机真实的最近处理记录，也不写入它
+    w.settings = QSettings(str(work / "settings.ini"), QSettings.IniFormat)
     w.resize(1280, 840)
     w.show()
     wait(app, lambda: True)
@@ -122,7 +124,6 @@ def main():
     res2 = w.p_done.result
     print("uid result:", len(res2.study_map), len(res2.series_map), res2.n_written, res2.n_errors, res2.zip_path)
     assert res2.n_errors == 0 and res2.n_written == res2.n_files > 0
-    shutil.copy(res2.report_path, shots / "report_uid.html")
 
     dlg = AboutDialog(w)
     dlg.show()

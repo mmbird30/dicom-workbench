@@ -323,7 +323,6 @@ TOOL = Tool(
     summary="把 Siemens BOLD / DTI 的 Mosaic 拼图无损拆分为标准单层 DICOM，重算层面位置。",
     hero="把 Mosaic 拼图拆分为单层 DICOM",
     hero_sub="把检查文件夹拖入窗口任意位置，自动识别 Siemens BOLD / DTI 等 Mosaic 序列",
-    facts=("像素无损", "层面位置精确重算", "自动生成处理报告与 UID 对照表", "原始数据只读"),
     verb="拆分",
     done_sub="所有选中的 Mosaic 序列已成功拆分为单层 DICOM，可直接导入阅片软件。",
     review_page=ReviewPage,

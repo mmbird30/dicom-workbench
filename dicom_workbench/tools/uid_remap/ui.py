@@ -80,7 +80,6 @@ TOOL = Tool(
     summary="为整个检查生成新的 Study / Series / SOP UID，可作为新检查重新导入 PACS 或上传平台。",
     hero="为检查生成新的 UID",
     hero_sub="把检查文件夹拖入窗口任意位置，改写后的副本输出到新文件夹，原始数据不变",
-    facts=("层级关系保持不变", "内部引用同步更新", "生成新旧 UID 对照表", "原始数据只读"),
     verb="生成",
     done_sub="已为所有图像生成新的 UID，可作为新检查导入 PACS 或上传。",
     review_page=ReviewPage,

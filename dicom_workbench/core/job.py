@@ -47,9 +47,14 @@ class JobResult:
         """完成页的统计卡片：[(标题, 值, 是否强调)]，由各功能实现。"""
         return []
 
+    def error_list(self) -> list:
+        """[(文件, 错误信息)]，显示在完成页。"""
+        return []
+
 
 class Job:
     """一次处理任务。在后台线程里调用 run()，通过回调汇报进度与日志。"""
+    WRITE_FILES = True        # False：不在输出目录写报告和日志，只在界面显示结果
 
     def __init__(self, scan: ScanResult, out_dir: str | Path,
                  progress: ProgressFn | None = None, log: LogFn | None = None,
@@ -121,6 +126,8 @@ class Job:
             self.log("error", f"处理中断：{e}")
         res.finished = datetime.now()
         self.log("ok" if not res.n_errors else "warn", self.summary(res))
+        if not self.WRITE_FILES:
+            return res
         stamp = res.started.strftime("%Y%m%d_%H%M%S")
         try:
             self.write_reports(res, stamp)

@@ -83,7 +83,7 @@ class AboutDialog(QDialog):
 
 
 class Header(QWidget):
-    """顶栏：左侧程序名与当前功能，正中步骤条，右侧「全部功能」、品牌字标与「关于」。"""
+    """顶栏：左侧当前功能，正中步骤条，右侧「全部功能」、品牌字标与「关于」。"""
 
     def __init__(self, steps, on_about, on_home, parent=None):
         super().__init__(parent)
@@ -93,17 +93,8 @@ class Header(QWidget):
         hl = QHBoxLayout(self)
         hl.setContentsMargins(22, 0, 14, 0)
         hl.setSpacing(0)
-        ic = QLabel()
-        pm = QPixmap(str(T.asset("app@2x.png")))
-        dpr = self.devicePixelRatioF() or 1
-        pm = pm.scaled(int(26 * dpr), int(26 * dpr), Qt.KeepAspectRatio, Qt.SmoothTransformation)
-        pm.setDevicePixelRatio(dpr)
-        ic.setPixmap(pm)
-        hl.addWidget(ic)
-        hl.addSpacing(10)
-        hl.addWidget(label(APP_NAME, "AppName"))
-        hl.addSpacing(10)
-        self.tool_name = label("", "Muted")
+        # 程序名和图标已在系统标题栏，这里只显示当前功能
+        self.tool_name = label("", "AppName")
         hl.addWidget(self.tool_name)
         hl.addStretch(1)
         self.btn_home = button("全部功能", "ghost")
@@ -128,7 +119,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"{APP_NAME}  v{VERSION}")
+        self.setWindowTitle(APP_NAME)
         self.setWindowIcon(QIcon(str(T.asset("app.ico"))))
         self.resize(1280, 840)
         self.setMinimumSize(1100, 740)
@@ -194,7 +185,7 @@ class MainWindow(QMainWindow):
             page.start.connect(self.start_process)
             self.stack.addWidget(page)
         self.p_select.set_tool(tool)
-        self.header.tool_name.setText(f"/  {tool.name}")
+        self.header.tool_name.setText(tool.name)
         self.go(0)
         if self.pending_folder:
             folder, self.pending_folder = self.pending_folder, ""

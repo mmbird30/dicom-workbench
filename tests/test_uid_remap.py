@@ -1,4 +1,3 @@
-import csv
 import sys
 import zipfile
 from pathlib import Path
@@ -64,12 +63,12 @@ def test_remap(tmp_path):
 
     # 原始数据未被修改
     assert pydicom.dcmread(f0).SOPInstanceUID == before[r0].SOPInstanceUID
-    # 压缩包只含 DICOM，对照表每个文件一行
+    # 输出目录只有改写后的 DICOM，不写报告和日志；压缩包内容相同
+    out_files = sorted(p.relative_to(tmp_path / "out") for p in (tmp_path / "out").rglob("*") if p.is_file())
+    assert out_files == sorted(before)
+    assert res.report_path is res.mapping_path is res.log_path is None
     with zipfile.ZipFile(res.zip_path) as z:
         assert len(z.namelist()) == 7
-    with open(res.mapping_path, encoding="utf-8-sig") as fh:
-        assert len(list(csv.reader(fh))) == 1 + 7
-    assert "重新生成 UID" in res.report_path.read_text(encoding="utf-8")
 
 
 def test_each_run_is_new(tmp_path):

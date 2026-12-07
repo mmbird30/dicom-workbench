@@ -12,7 +12,6 @@ class Tool:
     summary: str                 # 首页卡片说明
     hero: str                    # 选择数据页大标题
     hero_sub: str                # 选择数据页说明
-    facts: tuple                 # 选择数据页底部要点
     verb: str                    # 动作名：「正在{verb}」「{verb}完成」
     done_sub: str                # 全部成功时完成页的说明
     review_page: type            # gui.pages.ReviewBase 的子类

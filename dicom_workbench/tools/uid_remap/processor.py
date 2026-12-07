@@ -31,13 +31,15 @@ class UidResult(JobResult):
     n_written: int = 0
     study_map: dict = field(default_factory=dict)       # 旧 StudyInstanceUID -> 新
     series_map: dict = field(default_factory=dict)      # 旧 SeriesInstanceUID -> 新
-    rows: list = field(default_factory=list)            # 逐个文件的对照
     errors: list = field(default_factory=list)          # [(path, message)]
     zip_path: Path | None = None
 
     @property
     def n_errors(self):
         return len(self.errors) + (1 if self.fatal_error else 0)
+
+    def error_list(self) -> list:
+        return self.errors
 
     def stat_cards(self) -> list:
         return [("检查 (Study)", str(len(self.study_map)), False),
@@ -73,6 +75,7 @@ class UidMapper:
 
 
 class UidRemapJob(Job):
+    WRITE_FILES = False       # 使用者只要改写后的文件夹，结果在界面显示
     def __init__(self, scan, out_dir, opts: Options, progress=None, log=None, cancelled=None):
         self.opts = opts
         super().__init__(scan, out_dir, progress, log, cancelled)
@@ -112,12 +115,6 @@ class UidRemapJob(Job):
                     if old[0]:
                         res.study_map[old[0]] = new_study
                     res.series_map[old[1]] = str(ds.SeriesInstanceUID)
-                    res.rows.append({
-                        "file": str(rel), "series_number": s.number, "series_description": s.description,
-                        "old_study": old[0], "new_study": new_study,
-                        "old_series": old[1], "new_series": str(ds.SeriesInstanceUID),
-                        "old_sop": old[2], "new_sop": str(ds.SOPInstanceUID),
-                    })
                 except Exception as e:
                     res.errors.append((str(p), str(e)))
                     self.log("error", f"处理失败 {rel}: {e}")
@@ -126,6 +123,7 @@ class UidRemapJob(Job):
         res.n_written = len(written)
         if self.opts.make_zip and written:
             res.zip_path = self._zip(written)
+            res.extra_outputs.append(("压缩包", res.zip_path, "改写后的 DICOM，便于发送或上传"))
 
     def _zip(self, files: list) -> Path:
         # 只打包本次写出的 DICOM，不含报告；放在输出文件夹旁边
@@ -141,11 +139,3 @@ class UidRemapJob(Job):
     def summary(self, res: UidResult) -> str:
         return (f"结束：{len(res.study_map)} 个检查、{len(res.series_map)} 个序列，"
                 f"改写 {res.n_written} 张，错误 {res.n_errors} 个，用时 {res.seconds:.1f} 秒")
-
-    def write_reports(self, res: UidResult, stamp: str):
-        from .report import write_mapping_csv, write_report
-        res.mapping_path = write_mapping_csv(res, self.out_dir / f"UID对照表_{stamp}.csv")
-        res.report_path = write_report(res, self.out_dir / f"处理报告_{stamp}.html",
-                                       self.scan.patients, self.scan.study_dates)
-        if res.zip_path:
-            res.extra_outputs.append(("压缩包", res.zip_path, "改写后的 DICOM，便于发送或上传"))

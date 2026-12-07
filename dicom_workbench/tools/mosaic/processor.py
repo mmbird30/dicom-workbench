@@ -65,6 +65,9 @@ class ProcessResult(JobResult):
     def n_errors(self):
         return sum(len(r.errors) for r in self.series_results) + (1 if self.fatal_error else 0)
 
+    def error_list(self) -> list:
+        return [e for r in self.series_results for e in r.errors]
+
     def stat_cards(self) -> list:
         return [("拆分序列", str(self.n_split_series), False),
                 ("拆分输出图像", f"{self.n_split_images:,}", True),

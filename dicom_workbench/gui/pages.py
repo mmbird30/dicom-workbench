@@ -104,9 +104,6 @@ class SelectPage(QWidget):
         lay.addWidget(self.error)
         lay.addSpacing(36)
 
-        self.facts = QHBoxLayout()
-        self.facts.setSpacing(28)
-        lay.addLayout(self.facts)
         lay.addStretch(2)
 
         # 最近处理
@@ -120,15 +117,10 @@ class SelectPage(QWidget):
 
     def set_tool(self, tool):
         _clear(self.art)
-        _clear(self.facts)
         if tool.hero_art:
             self.art.addWidget(tool.hero_art(), 0, Qt.AlignHCenter)
         self.head.setText(tool.hero)
         self.sub.setText(tool.hero_sub)
-        self.facts.addStretch(1)
-        for t in tool.facts:
-            self.facts.addWidget(label(f"<span style='color:{T.ACCENT_HI}'>●</span>&nbsp;&nbsp;{t}", "Fact"))
-        self.facts.addStretch(1)
 
     # ---- 最近处理
     def set_recent(self, items: list):
@@ -508,11 +500,11 @@ class DonePage(QWidget):
         lay.addLayout(self.cards)
         lay.addSpacing(24)
 
-        files = card()
+        files = self.files = card()
         fl = QVBoxLayout(files)
         fl.setContentsMargins(20, 14, 20, 14)
         fl.setSpacing(6)
-        fl.addWidget(label("输出文件", "SectionTitle"))
+        fl.addWidget(label("结果", "SectionTitle"))
         self.file_rows = QGridLayout()
         self.file_rows.setHorizontalSpacing(16)
         self.file_rows.setVerticalSpacing(4)
@@ -544,7 +536,7 @@ class DonePage(QWidget):
             sub = "处理已被取消，已完成的部分保留在输出目录中。"
         elif res.n_errors:
             kind, title = "warn", f"处理完成，但有 {res.n_errors} 个错误"
-            sub = "请查看处理报告中的错误明细。"
+            sub = "错误明细见下方。"
         else:
             kind, title = "ok", f"{tool.verb}完成"
             sub = tool.done_sub
@@ -569,4 +561,14 @@ class DonePage(QWidget):
             self.file_rows.addWidget(b, i, 1, Qt.AlignLeft)
             self.file_rows.addWidget(label(desc, "Faint"), i, 2)
             i += 1
-        self.btn_report.setEnabled(bool(res.report_path))
+        errors = res.error_list()
+        for p, msg in errors[:10]:
+            self.file_rows.addWidget(label("错误", "Error"), i, 0)
+            self.file_rows.addWidget(label(Path(p).name, "Muted"), i, 1)
+            self.file_rows.addWidget(label(msg, "Faint", wrap=True), i, 2)
+            i += 1
+        if len(errors) > 10:
+            self.file_rows.addWidget(label(f"… 共 {len(errors)} 个错误", "Faint"), i, 1)
+            i += 1
+        self.files.setVisible(i > 0)
+        self.btn_report.setVisible(bool(res.report_path))
