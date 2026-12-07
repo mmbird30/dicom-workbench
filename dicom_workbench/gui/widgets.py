@@ -1,15 +1,65 @@
 """自绘控件。"""
 from __future__ import annotations
 
+import ctypes
 import math
+import sys
 
 import numpy as np
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSequentialAnimationGroup, QSize, Qt, QVariantAnimation
 from PySide6.QtGui import (QColor, QFont, QFontMetricsF, QImage, QPainter, QPainterPath, QPen,
                            QRadialGradient)
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from . import theme as T
+
+
+# ------------------------------------------------------------------ 动效
+
+def _system_motion() -> bool:
+    """Windows「显示动画」关闭时不播放动效。"""
+    if sys.platform != "win32":
+        return True
+    try:
+        on = ctypes.c_int(1)
+        ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(on), 0)  # SPI_GETCLIENTAREAANIMATION
+        return bool(on.value)
+    except Exception:
+        return True
+
+
+MOTION = _system_motion()
+
+
+def tween(owner, setter, start: float, end: float, ms: int = 220, delay: int = 0, key: str = "_anim",
+          curve=QEasingCurve.OutCubic):
+    """把 setter 从 start 过渡到 end；同一 owner/key 的上一段动画会被打断。动效关闭时直接取终值。"""
+    old = getattr(owner, key, None)
+    if old is not None:
+        old.stop()
+        old.deleteLater()
+        setattr(owner, key, None)
+    if not MOTION or ms <= 0:
+        setter(end)
+        return
+    a = QVariantAnimation(owner, startValue=float(start), endValue=float(end), duration=ms, easingCurve=curve)
+    a.valueChanged.connect(setter)
+    run = a
+    if delay:
+        run = QSequentialAnimationGroup(owner)
+        run.addPause(delay)
+        run.addAnimation(a)
+    setter(start)
+    setattr(owner, key, run)
+    run.start()
+
+
+def check_pen(color, width: float, length: float, t: float) -> QPen:
+    """只画出前 t 比例的对勾（用虚线长度截断路径），t=1 为完整对勾。"""
+    pen = QPen(QColor(color), width, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    if t < 1:
+        pen.setDashPattern([max(1e-3, length * t / width), length * 2 / width])
+    return pen
 
 
 def card(parent=None) -> QFrame:
@@ -80,35 +130,60 @@ class StepIndicator(QWidget):
 
     def __init__(self, steps, parent=None):
         super().__init__(parent)
-        self.steps, self.current = steps, 0
+        self.steps, self.current, self._from, self._t = steps, 0, 0, 1.0
         self.f = font(13)
         self.fb = font(13, QFont.DemiBold)
         fm = QFontMetricsF(self.fb)
         self._tw = [fm.horizontalAdvance(s) for s in steps]
-        w = sum(self.PAD * 2 + self.DOT + self.GAP + t for t in self._tw) + self.SEP * (len(steps) - 1)
-        self.setFixedSize(math.ceil(w), 32)
+        self._x = []                      # 每步胶囊的左边与宽度
+        x = 0.0
+        for tw in self._tw:
+            w = self.PAD * 2 + self.DOT + self.GAP + tw
+            self._x.append((x, w))
+            x += w + self.SEP
+        self.setFixedSize(math.ceil(x - self.SEP), 32)
 
-    def set_current(self, i: int):
+    def set_current(self, i: int, animate: bool = True):
+        """i == len(steps) 表示全部完成。胶囊滑到新的一步，新完成的步骤画出对勾。"""
+        if i == self.current:
+            return
+        if self._t >= 1:                  # 上一段还没播完时保留起点，连续两步一起过渡
+            self._from = self.current
         self.current = i
+        tween(self, self._set_t, 0, 1, 320 if animate and self.isVisible() else 0)
+
+    def _set_t(self, t):
+        self._t = t
         self.update()
+
+    def _pill(self):
+        """返回 (左, 宽, 透明度)。"""
+        n, a, b, t = len(self.steps), self._from, self.current, self._t
+        if b >= n and a >= n:
+            return 0, 0, 0
+        if b >= n:                        # 全部完成：胶囊原地淡出
+            return *self._x[a], 1 - t
+        if a >= n:
+            return *self._x[b], t
+        (xa, wa), (xb, wb) = self._x[a], self._x[b]
+        return xa + (xb - xa) * t, wa + (wb - wa) * t, 1
 
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         h = self.height()
         cy = h / 2
-        x = 0.0
+        px, pw, pa = self._pill()
+        if pa > 0:
+            p.setPen(Qt.NoPen)
+            p.setBrush(soft(T.ACCENT, int(46 * pa)))
+            p.drawRoundedRect(QRectF(px, 0, pw, h), h / 2, h / 2)
         for i, (name, tw) in enumerate(zip(self.steps, self._tw)):
+            x = self._x[i][0]
             if i:
                 p.setPen(QPen(QColor(T.BORDER_HI), 1))
-                p.drawLine(QPointF(x + 4, cy), QPointF(x + self.SEP - 4, cy))
-                x += self.SEP
-            pill_w = self.PAD * 2 + self.DOT + self.GAP + tw
+                p.drawLine(QPointF(x - self.SEP + 4, cy), QPointF(x - 4, cy))
             cur, done = i == self.current, i < self.current
-            if cur:
-                p.setPen(Qt.NoPen)
-                p.setBrush(soft(T.ACCENT, 46))
-                p.drawRoundedRect(QRectF(x, 0, pill_w, h), h / 2, h / 2)
             dot = QRectF(x + self.PAD, cy - self.DOT / 2, self.DOT, self.DOT)
             if cur:
                 p.setPen(Qt.NoPen)
@@ -119,7 +194,8 @@ class StepIndicator(QWidget):
                 p.setPen(QPen(QColor(T.ACCENT_HI if done else T.BORDER_HI), 1.5))
                 p.drawEllipse(dot.adjusted(.75, .75, -.75, -.75))
             if done:
-                p.setPen(QPen(QColor(T.ACCENT_HI), 1.8, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+                fresh = i >= self._from        # 这次才完成的步骤：对勾逐笔画出
+                p.setPen(check_pen(T.ACCENT_HI, 1.8, 12, self._t if fresh else 1))
                 c = dot.center()
                 path = QPainterPath(QPointF(c.x() - 4, c.y()))
                 path.lineTo(c.x() - 1, c.y() + 3)
@@ -133,7 +209,6 @@ class StepIndicator(QWidget):
             p.setFont(self.fb if cur else self.f)
             p.setPen(QColor(T.TEXT if cur else (T.MUTED if done else T.FAINT)))
             p.drawText(QRectF(dot.right() + self.GAP, 0, tw + 4, h), Qt.AlignVCenter | Qt.AlignLeft, name)
-            x += pill_w
 
 
 # ------------------------------------------------------------------ 模拟切片绘制（首页示意图用）
@@ -314,6 +389,15 @@ class StatCard(QFrame):
     def set_value(self, v: str):
         self.value.setText(v)
 
+    def count_up(self, delay: int = 250):
+        """整数值从 0 数到终值。"""
+        txt = self.value.text()
+        try:
+            n = int(txt.replace(",", ""))
+        except ValueError:
+            return
+        tween(self, lambda x: self.value.setText(f"{round(x):,}"), 0, n, 650, delay)
+
 
 class Badge(QWidget):
     STYLES = {
@@ -341,21 +425,31 @@ class StatusIcon(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.kind = "ok"
+        self._t = 1.0
         self.setFixedSize(64, 64)
 
     def set_kind(self, kind: str):
+        """圆底先放大出现，对勾随后逐笔画出。"""
         self.kind = kind
+        tween(self, self._set_t, 0, 1, 650, curve=QEasingCurve.Linear)
+
+    def _set_t(self, t):
+        self._t = t
         self.update()
 
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         c = QColor({"ok": T.SUCCESS, "warn": T.WARN, "error": T.ERROR}[self.kind])
+        ring = .6 + .4 * QEasingCurve(QEasingCurve.OutCubic).valueForProgress(min(1, self._t / .5))
+        stroke = QEasingCurve(QEasingCurve.OutCubic).valueForProgress(max(0, (self._t - .3) / .7))
         p.setPen(Qt.NoPen)
-        p.setBrush(soft(c.name(), 36))
-        p.drawEllipse(QRectF(0, 0, 64, 64))
-        p.setPen(QPen(c, 3.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setBrush(soft(c.name(), int(36 * min(1, self._t / .3))))
+        p.drawEllipse(QPointF(32, 32), 32 * ring, 32 * ring)
+        p.setPen(check_pen(c, 3.2, 31, stroke))
         p.setBrush(Qt.NoBrush)
+        if stroke <= 0:
+            return
         if self.kind == "ok":
             path = QPainterPath(QPointF(21, 33))
             path.lineTo(28.5, 40)
