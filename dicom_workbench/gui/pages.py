@@ -13,7 +13,8 @@ from PySide6.QtWidgets import (QAbstractItemView, QFileDialog, QGridLayout, QHBo
 from .. import APP_NAME
 from ..core import ScanResult, fmt_date
 from . import theme as T
-from .widgets import StatCard, StatusIcon, ToolIcon, card, label, soft
+from . import widgets as W
+from .widgets import StatCard, StatusIcon, ToolIcon, card, label, soft, tween
 
 
 def button(text, kind="", parent=None) -> QPushButton:
@@ -49,6 +50,10 @@ class SelectPage(QWidget):
         self.setAcceptDrops(True)
         self._hover = False
         self._busy = False
+        self._dash = 0.0                  # 拖入时虚线边框流动
+        self._drop = 0.0                  # 松手后边框向内收、淡出
+        self._ants = QTimer(self, interval=40)
+        self._ants.timeout.connect(self._march)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(48, 0, 48, 24)
         lay.setSpacing(0)
@@ -173,32 +178,51 @@ class SelectPage(QWidget):
             self.folderSelected.emit(d)
 
     # ---- 拖放
+    def _set_hover(self, on: bool):
+        self._hover = on
+        self._drop = 0.0
+        if on and W.MOTION:
+            self._ants.start()
+        else:
+            self._ants.stop()
+        self.update()
+
+    def _march(self):
+        self._dash = (self._dash - 1) % 11
+        self.update()
+
+    def _set_drop(self, t):
+        self._drop = t
+        self.update()
+
     def dragEnterEvent(self, e):
         if not self._busy and e.mimeData().hasUrls():
             e.acceptProposedAction()
-            self._hover = True
-            self.update()
+            self._set_hover(True)
 
     def dragLeaveEvent(self, _):
-        self._hover = False
-        self.update()
+        self._set_hover(False)
 
     def dropEvent(self, e):
-        self._hover = False
-        self.update()
+        self._set_hover(True)
+        self._ants.stop()
+        tween(self, self._set_drop, 0, 1, 260, key="_drop_anim")
         urls = [u.toLocalFile() for u in e.mimeData().urls() if u.isLocalFile()]
         if urls:
             self.folderSelected.emit(urls[0])
 
     def paintEvent(self, _):
-        if not self._hover:
+        if not self._hover or self._drop >= 1:
             return
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        r = QRectF(self.rect()).adjusted(16, 16, -16, -16)
+        p.setOpacity(1 - self._drop)
+        d = 16 + 14 * self._drop
+        r = QRectF(self.rect()).adjusted(d, d, -d, -d)
         p.setBrush(soft(T.ACCENT, 22))
         pen = QPen(QColor(T.ACCENT_HI), 1.6, Qt.DashLine)
         pen.setDashPattern([6, 5])
+        pen.setDashOffset(self._dash)
         p.setPen(pen)
         p.drawRoundedRect(r, 16, 16)
 
@@ -403,6 +427,8 @@ class ProcessPage(QWidget):
         cl.addLayout(top)
         self.bar = QProgressBar()
         self.bar.setMaximum(1000)
+        # 百分比跟着进度条的动画数，而不是直接跳
+        self.bar.valueChanged.connect(lambda v: self.percent.setText(f"{v // 10}%"))
         cl.addWidget(self.bar)
         stats = QHBoxLayout()
         self.lb_count = label("", "Muted")
@@ -444,6 +470,7 @@ class ProcessPage(QWidget):
         self._done, self._total = 0, total
         self.title.setText(title)
         self.current.setText("准备中…")
+        tween(self, lambda v: None, 0, 0, 0, key="_bar_anim")  # 停掉上一轮的进度动画
         self.bar.setValue(0)
         self.percent.setText("0%")
         self.log.clear()
@@ -455,8 +482,8 @@ class ProcessPage(QWidget):
     def on_progress(self, done: int, total: int, msg: str):
         self._done, self._total = done, total
         frac = done / max(1, total)
-        self.bar.setValue(int(frac * 1000))
-        self.percent.setText(f"{int(frac * 100)}%")
+        tween(self, lambda v: self.bar.setValue(int(v)), self.bar.value(), int(frac * 1000), 250,
+              key="_bar_anim")
         if msg:
             self.current.setText(msg)
         self._tick_time()
@@ -564,7 +591,9 @@ class DonePage(QWidget):
         self.path.setText(str(res.output_dir))
         _clear(self.cards)
         for t, v, accent in res.stat_cards() + [("处理用时", fmt_dur(res.seconds), False)]:
-            self.cards.addWidget(StatCard(t, v, accent=T.ACCENT_HI if accent else T.TEXT))
+            c = StatCard(t, v, accent=T.ACCENT_HI if accent else T.TEXT)
+            self.cards.addWidget(c)
+            c.count_up()
 
         _clear(self.file_rows)
         i = 0

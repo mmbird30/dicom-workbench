@@ -1,6 +1,6 @@
 """自动走完整个流程并截图每个页面（也用作 GUI 冒烟测试）。
 
-python tools/screenshot.py <输出截图目录> [--offscreen]
+python tools/screenshot.py <输出截图目录> [--offscreen] [--motion]
 """
 import os
 import shutil
@@ -22,6 +22,7 @@ from PySide6.QtGui import QFont, QIcon  # noqa: E402
 from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
 from dicom_workbench.gui import theme as T  # noqa: E402
+from dicom_workbench.gui import widgets as W  # noqa: E402
 from synth import make_demo_study  # noqa: E402
 
 
@@ -46,6 +47,7 @@ def main():
     QSettings.setDefaultFormat(QSettings.IniFormat)
     QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(work / "settings"))
 
+    W.MOTION = "--motion" in sys.argv     # 截图默认关动效，否则会截到过渡中的画面
     app = QApplication(sys.argv[:1])
     app.setStyle("Fusion")
     app.setFont(QFont(T.FONT_FAMILY, 10))

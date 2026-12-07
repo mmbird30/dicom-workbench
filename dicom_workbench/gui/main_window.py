@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QSettings, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QIcon, QPixmap
-from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QStackedWidget,
+from PySide6.QtWidgets import (QDialog, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QStackedWidget,
                                QVBoxLayout, QWidget)
 
 from .. import APP_ID, APP_NAME, ORG_NAME, VERSION
@@ -17,7 +17,7 @@ from ..core import ScanResult
 from . import theme as T
 from .pages import DonePage, HomePage, ProcessPage, SelectPage, button
 from .registry import TOOLS
-from .widgets import BrandMark, StepIndicator, label
+from .widgets import BrandMark, StepIndicator, label, tween
 from .workers import ProcessWorker, ScanWorker
 
 
@@ -123,6 +123,7 @@ class MainWindow(QMainWindow):
         self.scan_result: ScanResult | None = None
         self.tool = None
         self.pending_folder = ""          # 拖到 exe 上的文件夹，选好功能后扫描
+        self._step = 0
 
         root = QWidget()
         root.setObjectName("Root")
@@ -167,10 +168,33 @@ class MainWindow(QMainWindow):
     def go_home(self):
         if (self.proc_worker and self.proc_worker.isRunning()) or (self.scan_worker and self.scan_worker.isRunning()):
             return
-        self.stack.setCurrentWidget(self.p_home)
+        self.show_page(self.p_home, -1)
         self.steps.setVisible(False)
         self.header.btn_home.setVisible(False)
         self.header.tool_name.setText("")
+
+    def show_page(self, page, direction: int):
+        """切页：新页面淡入并从右侧（返回时从左侧）滑入少许。"""
+        if self.stack.currentWidget() is page:
+            return
+        old = self.stack.currentWidget()
+        if old is not None:
+            old.setGraphicsEffect(None)
+            old.move(0, 0)
+        self.stack.setCurrentWidget(page)
+        if not self.isVisible():
+            return
+        fx = QGraphicsOpacityEffect(page)
+        page.setGraphicsEffect(fx)
+
+        def step(t):
+            if t >= 1:
+                page.setGraphicsEffect(None)          # 动画结束即移除，避免一直离屏绘制
+                page.move(0, 0)
+                return
+            fx.setOpacity(t)
+            page.move(int(28 * direction * (1 - t)), 0)
+        tween(self, step, 0, 1, 220, key="_page_anim")
 
     def open_tool(self, tool):
         self.tool = tool
@@ -188,8 +212,12 @@ class MainWindow(QMainWindow):
 
     def go(self, i: int):
         """功能内的四步：0 选择数据 / 1 确认 / 2 处理 / 3 完成。"""
-        self.stack.setCurrentWidget((self.p_select, self.p_review, self.p_process, self.p_done)[i])
-        self.steps.set_current(i)
+        page = (self.p_select, self.p_review, self.p_process, self.p_done)[i]
+        cur = self.stack.currentWidget()
+        back = cur is not self.p_home and i < self._step
+        self._step = i
+        self.show_page(page, -1 if back else 1)
+        self.steps.set_current(i, animate=self.steps.isVisible())
         self.steps.setVisible(True)
         self.header.btn_home.setVisible(i in (0, 1, 3))
         if i == 0:
