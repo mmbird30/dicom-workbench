@@ -42,7 +42,7 @@ def _clear(layout):
 # ====================================================================== 1. 选择
 
 class SelectPage(QWidget):
-    """首页：整个页面都可拖入文件夹；底部列出最近处理过的检查。"""
+    """首页：整个页面都可拖入文件夹或 .zip 压缩包；底部列出最近处理过的检查。"""
     folderSelected = Signal(str)
 
     def __init__(self, parent=None):
@@ -80,6 +80,9 @@ class SelectPage(QWidget):
         self.btn_pick.setMinimumWidth(130)
         self.btn_pick.clicked.connect(self._pick)
         al.addWidget(self.btn_pick)
+        self.btn_zip = button("选择压缩包", "link")
+        self.btn_zip.clicked.connect(self._pick_zip)
+        al.addWidget(self.btn_zip)
         al.addWidget(label("或直接拖入", "Muted"))
         al.addStretch(1)
         self.busy = QWidget()
@@ -168,9 +171,19 @@ class SelectPage(QWidget):
         self.bar.setValue(done)
         self.busy_text.setText(f"正在扫描检查 · 已读取 {done:,} / {total:,} 个文件")
 
+    def set_unzip_progress(self, done: int, total: int):
+        self.bar.setRange(0, max(1, total))
+        self.bar.setValue(done)
+        self.busy_text.setText(f"正在解压 · {done:,} / {total:,} 个文件")
+
     def show_error(self, msg: str):
         self.error.setText(msg)
         self.error.setVisible(True)
+
+    def _pick_zip(self):
+        f, _ = QFileDialog.getOpenFileName(self, "选择压缩包", "", "ZIP 压缩包 (*.zip)")
+        if f:
+            self.folderSelected.emit(f)
 
     def _pick(self):
         d = QFileDialog.getExistingDirectory(self, "选择检查文件夹")
@@ -311,14 +324,17 @@ class ReviewBase(QWidget):
 
     def load(self, scan: ScanResult):
         self.scan = scan
-        self.out_edit.setText(str(scan.root.resolve()) + self.OUT_SUFFIX)
+        base = scan.origin.resolve()
+        if scan.source:                   # 压缩包：输出放在它旁边，去掉 .zip
+            base = base.with_suffix("")
+        self.out_edit.setText(str(base) + self.OUT_SUFFIX)
         self.out_edit.setCursorPosition(0)
         pats = scan.patients
         self.info_fields["patient"].setText(pats[0] + (f" 等 {len(pats)} 人" if len(pats) > 1 else "") if pats else "—")
         dates = scan.study_dates
         self.info_fields["date"].setText(fmt_date(dates[0]) + (" 等" if len(dates) > 1 else "") if dates else "—")
-        self.path_label.setText(self.path_label.fontMetrics().elidedText(str(scan.root), Qt.ElideMiddle, 420))
-        self.path_label.setToolTip(str(scan.root))
+        self.path_label.setText(self.path_label.fontMetrics().elidedText(str(scan.origin), Qt.ElideMiddle, 420))
+        self.path_label.setToolTip(str(scan.origin))
         self.skipped.setText(f"已跳过 {scan.n_skipped} 个无法识别的文件" if scan.n_skipped else "")
 
     def job_factory(self):

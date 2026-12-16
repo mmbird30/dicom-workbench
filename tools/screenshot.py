@@ -127,6 +127,20 @@ def main():
     print("uid result:", len(res2.study_map), len(res2.series_map), res2.n_written, res2.n_errors, res2.zip_path)
     assert res2.n_errors == 0 and res2.n_written == res2.n_files > 0
 
+    # 从 .zip 压缩包导入：默认输出在压缩包旁边，处理完删掉解压出的临时目录
+    zpath = Path(shutil.make_archive(str(work / "Subject_zip"), "zip", study))
+    w.go(0)
+    w.start_scan(str(zpath))
+    wait(app, lambda: w.stack.currentWidget() is w.p_review)
+    tmp_root = w.scan_result.root
+    assert w.scan_result.source == zpath and tmp_root.is_dir()
+    assert w.p_review.out_edit.text() == str(work.resolve() / "Subject_zip_newuid"), w.p_review.out_edit.text()
+    w.p_review.btn_start.click()
+    wait(app, lambda: w.stack.currentWidget() is w.p_done, timeout=300)
+    res3 = w.p_done.result
+    assert res3.n_errors == 0 and res3.n_written == res2.n_written and not tmp_root.exists()
+    print("zip result:", res3.n_written, res3.input_dir)
+
     dlg = AboutDialog(w)
     dlg.show()
     wait(app, lambda: True)

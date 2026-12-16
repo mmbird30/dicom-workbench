@@ -4,7 +4,7 @@
 
 # DICOM Workbench
 
-面向临床与科研人员的 DICOM 影像处理工具集。双击安装，拖入文件夹即可处理，无需 Python 或命令行。
+面向临床与科研人员的 DICOM 影像处理工具集。双击安装，拖入文件夹或 .zip 压缩包即可处理，无需 Python 或命令行。
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
@@ -40,7 +40,7 @@
 ## 使用
 
 1. 打开程序，在首页选择功能
-2. 把检查文件夹拖进窗口，或点击「选择文件夹」
+2. 把检查文件夹或 .zip 压缩包拖进窗口，或点击「选择文件夹」/「选择压缩包」
 3. 在确认页核对内容和输出位置，点击开始
 4. 完成后打开输出文件夹或查看处理报告
 

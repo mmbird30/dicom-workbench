@@ -102,7 +102,7 @@ class Job:
 
     # ---------------------------------------------------------------- 主流程
     def run(self) -> JobResult:
-        res = self.new_result(input_dir=self.scan.root, output_dir=self.out_dir, started=datetime.now())
+        res = self.new_result(input_dir=self.scan.origin, output_dir=self.out_dir, started=datetime.now())
         try:
             res.operator = getpass.getuser()
         except Exception:
@@ -114,7 +114,7 @@ class Job:
             raise ValueError("输出文件夹不能是输入文件夹或其子文件夹")
         self.out_dir.mkdir(parents=True, exist_ok=True)
         self.log("info", f"{APP_NAME} v{VERSION}")
-        self.log("info", f"输入：{in_res}")
+        self.log("info", f"输入：{self.scan.origin.resolve()}")
         self.log("info", f"输出：{out_res}")
         try:
             self.process(res)
