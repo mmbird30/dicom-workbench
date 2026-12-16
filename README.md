@@ -13,19 +13,19 @@
 
 </div>
 
-![首页](docs/screenshots/0_home.png)
+![选择数据](docs/screenshots/0_home.png)
 
 ## 功能
 
 | 功能 | 说明 |
 |---|---|
-| [Mosaic 序列拆分](docs/mosaic.md) | 把 Siemens BOLD / DTI 的 Mosaic 拼图无损拆分为标准单层 DICOM，重算层面位置 |
 | [重新生成 UID](docs/uid-remap.md) | 为整个检查生成新的 Study / Series / SOP UID，可作为新检查重新导入 PACS |
+| [Mosaic 序列拆分](docs/mosaic.md)（已隐藏） | 把 Siemens BOLD / DTI 的 Mosaic 拼图无损拆分为标准单层 DICOM；代码与测试保留，在 `gui/registry.py` 加回 `TOOLS` 即可恢复 |
 
-所有功能遵循同一流程：**选择数据 → 确认 → 处理 → 完成**。
+流程：**选择数据 → 确认 → 处理 → 完成**。只启用一个功能时，启动直接进入该功能，不显示功能选择首页。
 
 - 本机处理，原始数据只读，结果写入新文件夹
-- 处理结果与错误直接显示在完成页；Mosaic 拆分另生成 HTML 报告与 UID 对照表，便于追溯
+- 处理结果与错误直接显示在完成页
 - 后台处理，可随时取消，已完成部分保留
 
 ## 下载
@@ -39,10 +39,10 @@
 
 ## 使用
 
-1. 打开程序，在首页选择功能
+1. 打开程序（启用多个功能时先在首页选择功能）
 2. 把检查文件夹或 .zip 压缩包拖进窗口，或点击「选择文件夹」/「选择压缩包」
 3. 在确认页核对内容和输出位置，点击开始
-4. 完成后打开输出文件夹或查看处理报告
+4. 完成后打开输出文件夹
 
 各功能的详细说明见 [docs/mosaic.md](docs/mosaic.md)、[docs/uid-remap.md](docs/uid-remap.md)。
 
@@ -79,7 +79,7 @@ tools/        图标生成、截图脚本
 
 1. `tools/<名称>/processor.py`：继承 `core.job.Job`，实现 `count_units`、`process`、`summary`、`write_reports`；结果类继承 `JobResult` 并实现 `stat_cards`。该层不依赖界面，需配套测试
 2. `tools/<名称>/ui.py`：继承 `gui.pages.ReviewBase` 实现确认页与 `job_factory`，并定义 `TOOL = Tool(...)`
-3. 在 `gui/registry.py` 的 `TOOLS` 中登记
+3. 在 `gui/registry.py` 的 `TOOLS` 中登记（两个及以上功能时自动出现首页）
 
 ## 免责声明
 

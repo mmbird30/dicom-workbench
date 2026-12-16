@@ -66,8 +66,8 @@ def main(argv=None) -> int:
     from .main_window import MainWindow
     w = MainWindow()
     w.show()
-    # 支持把文件夹拖到 exe 图标上：选好功能后直接扫描
+    # 支持把文件夹或压缩包拖到 exe 图标上
     args = [a for a in argv[1:] if not a.startswith("-")]
     if args:
-        w.pending_folder = args[0]
+        w.open_arg(args[0])
     return app.exec()
