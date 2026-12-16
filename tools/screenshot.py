@@ -61,10 +61,12 @@ def main():
     w = MainWindow()
     # 主窗口用的是注册表；换成临时文件，截图里不出现本机真实的最近处理记录，也不写入它
     w.settings = QSettings(str(work / "settings.ini"), QSettings.IniFormat)
+    w.p_select.set_recent(w._recent())    # 只有一个功能时窗口一创建就进了选择页，用临时设置重画最近列表
     w.resize(1280, 840)
     w.show()
     wait(app, lambda: True)
     w.grab().save(str(shots / "0_home.png"))
+    # Mosaic 已从界面隐藏，这里仍直接打开它，保证拆分流程继续被测试
     w.open_tool(MOSAIC)
     wait(app, lambda: True)
     w.grab().save(str(shots / "1_select.png"))

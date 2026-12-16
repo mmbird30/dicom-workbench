@@ -155,7 +155,11 @@ class MainWindow(QMainWindow):
         self.p_done.btn_report.clicked.connect(
             lambda: self.p_done.result.report_path and open_path(self.p_done.result.report_path))
         self.setAcceptDrops(True)
-        self.go_home()
+        self.single = len(TOOLS) == 1     # 只有一个功能：不显示首页和「全部功能」
+        if self.single:
+            self.open_tool(TOOLS[0])
+        else:
+            self.go_home()
 
     def showEvent(self, e):
         super().showEvent(e)
@@ -166,6 +170,8 @@ class MainWindow(QMainWindow):
         return self.reviews[self.tool.key]
 
     def go_home(self):
+        if self.single:
+            return
         if (self.proc_worker and self.proc_worker.isRunning()) or (self.scan_worker and self.scan_worker.isRunning()):
             return
         self.show_page(self.p_home, -1)
@@ -196,6 +202,13 @@ class MainWindow(QMainWindow):
             page.move(int(28 * direction * (1 - t)), 0)
         tween(self, step, 0, 1, 220, key="_page_anim")
 
+    def open_arg(self, path: str):
+        """命令行或拖到 exe 上的文件夹 / 压缩包：已在某个功能里就直接扫描，否则等选好功能。"""
+        if self.tool:
+            self.start_scan(path)
+        else:
+            self.pending_folder = path
+
     def open_tool(self, tool):
         self.tool = tool
         if tool.key not in self.reviews:
@@ -219,7 +232,7 @@ class MainWindow(QMainWindow):
         self.show_page(page, -1 if back else 1)
         self.steps.set_current(i, animate=self.steps.isVisible())
         self.steps.setVisible(True)
-        self.header.btn_home.setVisible(i in (0, 1, 3))
+        self.header.btn_home.setVisible(not self.single and i in (0, 1, 3))
         if i == 0:
             self.p_select.set_busy(False)
             self.p_select.set_recent(self._recent())
