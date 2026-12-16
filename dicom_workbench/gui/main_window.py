@@ -13,12 +13,12 @@ from PySide6.QtWidgets import (QDialog, QGraphicsOpacityEffect, QHBoxLayout, QLa
                                QVBoxLayout, QWidget)
 
 from .. import APP_ID, APP_NAME, ORG_NAME, VERSION
-from ..core import ScanResult
+from ..core import ScanResult, is_zip
 from . import theme as T
 from .pages import DonePage, HomePage, ProcessPage, SelectPage, button
 from .registry import TOOLS
 from .widgets import BrandMark, StepIndicator, label, tween
-from .workers import ProcessWorker, ScanWorker
+from .workers import ProcessWorker, ScanWorker, drop_temp
 
 
 def open_path(p):
@@ -239,15 +239,16 @@ class MainWindow(QMainWindow):
         if self.scan_worker and self.scan_worker.isRunning():
             return
         p = Path(folder)
-        if p.is_file():
-            p = p.parent
-        if not p.is_dir():
-            self.p_select.show_error("请拖入文件夹，而不是压缩包或单个文件")
+        if p.is_file() and not is_zip(p):
+            p = p.parent                  # 拖入单个 DICOM 文件：用它所在的文件夹
+        if not (p.is_dir() or is_zip(p)):
+            self.p_select.show_error("请拖入文件夹或 .zip 压缩包")
             return
         self.go(0)
         self.p_select.set_busy(True, str(p))
         self.scan_worker = ScanWorker(str(p), self)
         self.scan_worker.progress.connect(self.p_select.set_progress)
+        self.scan_worker.unzipping.connect(self.p_select.set_unzip_progress)
         self.scan_worker.done.connect(self._scan_done)
         self.scan_worker.failed.connect(self._scan_failed)
         self.scan_worker.start()
@@ -257,13 +258,19 @@ class MainWindow(QMainWindow):
         if not res.series:
             self.p_select.show_error("该文件夹中没有找到 DICOM 图像")
             return
-        self.scan_result = res
+        self._set_scan(res)
         self._remember(res)
         self.p_review.load(res)
         self.go(1)
         notice = self.tool.scan_notice(res) if self.tool.scan_notice else ""
         if notice:
             QMessageBox.information(self, APP_NAME, notice)
+
+    def _set_scan(self, res):
+        """换成新的扫描结果；上一个压缩包解压出的临时目录随之删除。"""
+        if self.scan_result is not res:
+            drop_temp(self.scan_result)
+        self.scan_result = res
 
     def _scan_failed(self, msg: str):
         self.p_select.set_busy(False)
@@ -274,12 +281,12 @@ class MainWindow(QMainWindow):
     def _recent(self) -> list:
         try:
             items = json.loads(self.settings.value("recent", "[]"))
-            return [x for x in items if isinstance(x, dict) and x.get("path") and Path(x["path"]).is_dir()]
+            return [x for x in items if isinstance(x, dict) and x.get("path") and Path(x["path"]).exists()]
         except Exception:
             return []
 
     def _remember(self, res: ScanResult):
-        path = str(res.root)
+        path = str(res.origin)
         meta = f"{len(res.series)} 个序列 · {datetime.now():%m-%d %H:%M}"
         items = [x for x in self._recent() if x["path"] != path]
         items.insert(0, {"path": path, "meta": meta})
@@ -327,6 +334,7 @@ class MainWindow(QMainWindow):
 
     def _process_done(self, res):
         self.p_process.finish()
+        self._set_scan(None)              # 处理完不再需要解压出的临时文件
         self.p_done.show_result(res, self.tool, open_path)
         self.go(3)
         if not (res.cancelled or res.fatal_error):
@@ -350,6 +358,7 @@ class MainWindow(QMainWindow):
         if self.scan_worker and self.scan_worker.isRunning():
             self.scan_worker.cancel()
             self.scan_worker.wait(5000)
+        self._set_scan(None)
         e.accept()
 
 

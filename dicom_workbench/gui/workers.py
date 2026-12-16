@@ -1,15 +1,27 @@
 """后台线程。"""
 from __future__ import annotations
 
+import shutil
+import tempfile
 import traceback
+from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
 
-from ..core import Cancelled, scan
+from ..core import Cancelled, extract_zip, is_zip, scan
+
+TEMP_PREFIX = "DicomWorkbench_"
+
+
+def drop_temp(res) -> None:
+    """删掉压缩包解压出的临时目录（文件夹导入时什么也不做）。"""
+    if res is not None and res.source is not None:
+        shutil.rmtree(res.root, ignore_errors=True)
 
 
 class ScanWorker(QThread):
     progress = Signal(int, int)
+    unzipping = Signal(int, int)
     done = Signal(object)
     failed = Signal(str)
 
@@ -22,15 +34,31 @@ class ScanWorker(QThread):
         self._cancel = True
 
     def run(self):
+        src, tmp = self.folder, None
         try:
-            res = scan(self.folder, progress=lambda d, t: self.progress.emit(d, t),
+            if is_zip(src):
+                tmp = tempfile.mkdtemp(prefix=TEMP_PREFIX)
+                extract_zip(src, tmp, progress=lambda d, t: self.unzipping.emit(d, t),
+                            cancelled=lambda: self._cancel)
+            res = scan(tmp or src, progress=lambda d, t: self.progress.emit(d, t),
                        cancelled=lambda: self._cancel)
+            if tmp:
+                res.source = Path(src)
+                if not res.series:
+                    shutil.rmtree(tmp, ignore_errors=True)
             self.done.emit(res)
         except Cancelled:
+            self._drop(tmp)
             self.failed.emit("")
         except Exception as e:
+            self._drop(tmp)
             traceback.print_exc()
             self.failed.emit(str(e))
+
+    @staticmethod
+    def _drop(tmp):
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 class ProcessWorker(QThread):

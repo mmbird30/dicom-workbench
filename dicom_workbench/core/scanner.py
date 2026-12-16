@@ -58,6 +58,12 @@ class ScanResult:
     n_files: int
     n_dicom: int
     n_skipped: int
+    source: Path | None = None   # 从压缩包导入时为 .zip 路径，root 是它解压出的临时目录
+
+    @property
+    def origin(self) -> Path:
+        """用户选的位置：文件夹或压缩包。用于显示、默认输出与最近记录。"""
+        return self.source or self.root
 
     @property
     def mosaic_series(self) -> list:
