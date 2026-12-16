@@ -19,6 +19,23 @@ from ...core.job import Job, JobResult
 UID_KEYWORDS = {"StudyInstanceUID", "SeriesInstanceUID", "SOPInstanceUID", "ReferencedSOPInstanceUID"}
 
 
+def dcm_path(out_dir: Path, rel: Path, used: set) -> Path:
+    """沿用原路径；文件名不以 .dcm 结尾的追加 .dcm。
+
+    追加而不替换：设备常用 UID 当文件名（1.2.840...123），其中的点不是后缀。
+    同一目录里同时有 IM1 和 IM1.dcm 时，后者改名为 IM1_2.dcm，避免互相覆盖。
+    """
+    dest = out_dir / rel
+    if dest.suffix.lower() != ".dcm":
+        dest = dest.with_name(dest.name + ".dcm")
+    base, k = dest, 1
+    while str(dest).lower() in used:      # Windows 文件名不区分大小写
+        k += 1
+        dest = base.with_name(f"{base.stem}_{k}{base.suffix}")
+    used.add(str(dest).lower())
+    return dest
+
+
 @dataclass
 class Options:
     make_zip: bool = True
@@ -90,6 +107,7 @@ class UidRemapJob(Job):
     def process(self, res: UidResult):
         mapper = UidMapper()
         written = []
+        used = set()
         root = self.scan.root
         if self.scan.n_skipped:
             self.log("info", f"跳过 {self.scan.n_skipped} 个非图像文件（如 DICOMDIR），它们引用的是旧 UID")
@@ -107,7 +125,7 @@ class UidRemapJob(Job):
                     meta = getattr(ds, "file_meta", None)
                     if meta is not None and "MediaStorageSOPInstanceUID" in meta:
                         meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
-                    dest = self.out_dir / rel
+                    dest = dcm_path(self.out_dir, rel, used)
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     ds.save_as(dest)
                     written.append(dest)

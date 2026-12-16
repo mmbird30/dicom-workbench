@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from dicom_workbench.core import scan  # noqa: E402
-from dicom_workbench.tools.uid_remap.processor import Options, UidRemapJob  # noqa: E402
+from dicom_workbench.tools.uid_remap.processor import Options, UidRemapJob, dcm_path  # noqa: E402
 from synth import make_plain_series, make_series  # noqa: E402
 
 
@@ -41,7 +41,10 @@ def test_remap(tmp_path):
     assert not res.n_errors and res.n_written == len(before) == 7
     assert progress[-1][0] == progress[-1][1] == job.total
 
-    after = {rel: pydicom.dcmread(tmp_path / "out" / rel) for rel in before}
+    # 输出文件名统一以 .dcm 结尾：原来没后缀的追加，原来就是 .dcm 的不变
+    out_rel = {rel: rel if rel.suffix == ".dcm" else rel.with_name(rel.name + ".dcm") for rel in before}
+    assert any(r != o for r, o in out_rel.items())
+    after = {rel: pydicom.dcmread(tmp_path / "out" / out_rel[rel]) for rel in before}
     old_studies = {str(d.StudyInstanceUID) for d in before.values()}
     new_studies = {str(d.StudyInstanceUID) for d in after.values()}
     assert len(old_studies) == len(new_studies) == 1 and not old_studies & new_studies
@@ -65,7 +68,7 @@ def test_remap(tmp_path):
     assert pydicom.dcmread(f0).SOPInstanceUID == before[r0].SOPInstanceUID
     # 输出目录只有改写后的 DICOM，不写报告和日志；压缩包内容相同
     out_files = sorted(p.relative_to(tmp_path / "out") for p in (tmp_path / "out").rglob("*") if p.is_file())
-    assert out_files == sorted(before)
+    assert out_files == sorted(out_rel.values())
     assert res.report_path is res.mapping_path is res.log_path is None
     with zipfile.ZipFile(res.zip_path) as z:
         assert len(z.namelist()) == 7
@@ -91,3 +94,11 @@ def test_cancel_while_zipping_leaves_no_zip(tmp_path):
     res = UidRemapJob(scan(root), tmp_path / "out", Options(make_zip=True), cancelled=cancelled).run()
     assert res.cancelled and res.zip_path is None
     assert not list(tmp_path.glob("out.zip*"))
+
+
+def test_dcm_path():
+    used, out = set(), Path("o")
+    assert dcm_path(out, Path("a/1.2.840.99"), used) == out / "a/1.2.840.99.dcm"   # UID 文件名：追加，不替换
+    assert dcm_path(out, Path("a/IM1"), used) == out / "a/IM1.dcm"
+    assert dcm_path(out, Path("a/IM1.DCM"), used) == out / "a/IM1_2.DCM"           # 和上一个重名，不覆盖
+    assert dcm_path(out, Path("b/IM1.dcm"), used) == out / "b/IM1.dcm"
