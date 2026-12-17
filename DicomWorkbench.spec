@@ -26,24 +26,26 @@ excludes = ["tkinter", "matplotlib", "pytest", "PIL", "nibabel", "scipy",
 
 MAC = sys.platform == "darwin"
 
-# Windows 文件属性中的版本信息
-from PyInstaller.utils.win32.versioninfo import (FixedFileInfo, StringFileInfo, StringStruct, StringTable,
-                                                 VarFileInfo, VarStruct, VSVersionInfo)
-_v = tuple(int(x) for x in (VERSION.split(".") + ["0", "0", "0"])[:4])
-version_info = None if MAC else VSVersionInfo(
-    ffi=FixedFileInfo(filevers=_v, prodvers=_v),
-    kids=[
-        StringFileInfo([StringTable("080404b0", [
-            StringStruct("FileDescription", "DICOM Workbench"),
-            StringStruct("ProductName", "DICOM Workbench"),
-            StringStruct("FileVersion", VERSION),
-            StringStruct("ProductVersion", VERSION),
-            StringStruct("InternalName", "DicomWorkbench"),
-            StringStruct("OriginalFilename", "DicomWorkbench.exe"),
-        ])]),
-        VarFileInfo([VarStruct("Translation", [0x0804, 1200])]),
-    ],
-)
+# Windows 文件属性中的版本信息（versioninfo 依赖 pefile，只在 Windows 上导入）
+version_info = None
+if not MAC:
+    from PyInstaller.utils.win32.versioninfo import (FixedFileInfo, StringFileInfo, StringStruct, StringTable,
+                                                     VarFileInfo, VarStruct, VSVersionInfo)
+    _v = tuple(int(x) for x in (VERSION.split(".") + ["0", "0", "0"])[:4])
+    version_info = VSVersionInfo(
+        ffi=FixedFileInfo(filevers=_v, prodvers=_v),
+        kids=[
+            StringFileInfo([StringTable("080404b0", [
+                StringStruct("FileDescription", "DICOM Workbench"),
+                StringStruct("ProductName", "DICOM Workbench"),
+                StringStruct("FileVersion", VERSION),
+                StringStruct("ProductVersion", VERSION),
+                StringStruct("InternalName", "DicomWorkbench"),
+                StringStruct("OriginalFilename", "DicomWorkbench.exe"),
+            ])]),
+            VarFileInfo([VarStruct("Translation", [0x0804, 1200])]),
+        ],
+    )
 
 a = Analysis(
     [str(ROOT / "main.py")],
