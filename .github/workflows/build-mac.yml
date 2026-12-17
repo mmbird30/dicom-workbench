@@ -1,4 +1,4 @@
-# 在 GitHub 云端 Mac 上测试并打包 macOS 版（Apple 芯片），产物为 .dmg，在本次运行页面的 Artifacts 下载。
+# 在 GitHub 云端 Mac 上测试并打包 macOS 版：Apple 芯片（arm64）与 Intel 各一个 .dmg，在本次运行页面的 Artifacts 下载。
 # 触发：推送到 main，或在 GitHub「Actions → Build macOS → Run workflow」手动运行。
 name: Build macOS
 
@@ -9,7 +9,15 @@ on:
 
 jobs:
   mac:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest       # Apple 芯片 M1–M4
+            arch: arm64
+          - runner: macos-15-intel     # Intel 芯片
+            arch: intel
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -32,6 +40,19 @@ jobs:
       - name: 打包 .app
         run: python -m PyInstaller --noconfirm --clean DicomWorkbench.spec
 
+      - name: 写入实际的最低 macOS 版本
+        # 取 .app 内所有二进制要求的最高系统版本，写进 Info.plist；改了 plist 要重新做临时签名
+        run: |
+          APP="dist/DICOM Workbench.app"
+          MINOS=$(find "$APP/Contents" -type f \( -perm -u+x -o -name '*.dylib' -o -name '*.so' \) -print0 \
+            | xargs -0 -n1 otool -l 2>/dev/null \
+            | awk '/LC_BUILD_VERSION|LC_VERSION_MIN_MACOSX/{f=1} f && ($1=="minos" || $1=="version"){print $2; f=0}' \
+            | sort -V | tail -1)
+          echo "最低 macOS 版本：$MINOS"
+          echo "::notice::${{ matrix.arch }} 版最低 macOS $MINOS"
+          plutil -replace LSMinimumSystemVersion -string "$MINOS" "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+
       - name: 生成 .dmg
         run: |
           VERSION=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' dicom_workbench/__init__.py)
@@ -40,16 +61,16 @@ jobs:
           cp -R "dist/DICOM Workbench.app" dmg/
           ln -s /Applications dmg/Applications   # 打开 dmg 后把程序拖到「应用程序」即可安装
           hdiutil create -volname "DICOM Workbench" -srcfolder dmg -ov -format UDZO \
-            "DicomWorkbench_${VERSION}_mac_arm64.dmg"
+            "DicomWorkbench_${VERSION}_mac_${{ matrix.arch }}.dmg"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: DicomWorkbench_${{ env.VERSION }}_mac_arm64
-          path: DicomWorkbench_*_mac_arm64.dmg
+          name: DicomWorkbench_${{ env.VERSION }}_mac_${{ matrix.arch }}
+          path: DicomWorkbench_*_mac_${{ matrix.arch }}.dmg
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: smoke-screenshots
+          name: smoke-screenshots-${{ matrix.arch }}
           path: smoke/*.png
           if-no-files-found: ignore

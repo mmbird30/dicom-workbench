@@ -81,8 +81,8 @@ if MAC:
                  icon=str(ROOT / "dicom_workbench" / "assets" / "app@2x.png"),   # 有 Pillow 时自动转 .icns
                  bundle_identifier="com.holacare.dicomworkbench",
                  info_plist={"CFBundleShortVersionString": VERSION, "CFBundleVersion": VERSION,
-                             "NSHighResolutionCapable": True, "NSRequiresAquaSystemAppearance": False,
-                             "LSMinimumSystemVersion": "11.0"})
+                             # 最低系统版本由构建流程按 Qt / numpy 的实际要求写入
+                             "NSHighResolutionCapable": True, "NSRequiresAquaSystemAppearance": False})
 else:
     icon = str(ROOT / "dicom_workbench" / "assets" / "app.ico")
 
