@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import QLibraryInfo, QTranslator
+from PySide6.QtCore import QLibraryInfo, Qt, QTranslator
 from PySide6.QtGui import QFont, QIcon
 from PySide6.QtWidgets import QApplication
 
@@ -52,6 +52,8 @@ def main(argv=None) -> int:
         except Exception:
             pass
     app = QApplication(argv)
+    if sys.platform == "darwin" and hasattr(Qt, "ColorScheme"):
+        app.styleHints().setColorScheme(Qt.ColorScheme.Dark)   # 系统为浅色时标题栏也跟界面一样用深色
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(VERSION)
     app.setStyle("Fusion")

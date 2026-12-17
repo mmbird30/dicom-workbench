@@ -1,7 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
 # 打包：pyinstaller --noconfirm DicomWorkbench.spec   （或运行 build.ps1）
-# 产物：dist/DicomWorkbench/（目录版，供安装包使用）与 dist/DicomWorkbench_portable.exe（单文件便携版）
+# 产物（Windows）：dist/DicomWorkbench/（目录版，供安装包使用）与 dist/DicomWorkbench_portable.exe（单文件便携版）
+# 产物（macOS）：dist/DICOM Workbench.app，由 .github/workflows/build-mac.yml 再做成 .dmg
 import re
+import sys
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_all, collect_submodules
@@ -22,11 +24,13 @@ excludes = ["tkinter", "matplotlib", "pytest", "PIL", "nibabel", "scipy",
             "PySide6.QtNetwork", "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtPdf",
             "PySide6.QtWebEngineCore", "PySide6.QtMultimedia", "PySide6.Qt3DCore"]
 
+MAC = sys.platform == "darwin"
+
 # Windows 文件属性中的版本信息
 from PyInstaller.utils.win32.versioninfo import (FixedFileInfo, StringFileInfo, StringStruct, StringTable,
                                                  VarFileInfo, VarStruct, VSVersionInfo)
 _v = tuple(int(x) for x in (VERSION.split(".") + ["0", "0", "0"])[:4])
-version_info = VSVersionInfo(
+version_info = None if MAC else VSVersionInfo(
     ffi=FixedFileInfo(filevers=_v, prodvers=_v),
     kids=[
         StringFileInfo([StringTable("080404b0", [
@@ -58,7 +62,7 @@ def _keep(dest: str) -> bool:
         return False
     if "/translations/" in d and not d.endswith("qtbase_zh_cn.qm"):
         return False
-    if "/plugins/imageformats/" in d and not any(d.endswith(x) for x in ("qsvg.dll", "qico.dll")):
+    if "/imageformats/" in d and not any(x in d for x in ("qsvg", "qico")):   # Windows .dll / macOS .dylib
         return False
     return True
 
@@ -67,13 +71,24 @@ a.binaries = [b for b in a.binaries if _keep(b[0])]
 a.datas = [d for d in a.datas if _keep(d[0])]
 
 pyz = PYZ(a.pure)
-icon = str(ROOT / "dicom_workbench" / "assets" / "app.ico")
 
-# 目录版
-exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="DicomWorkbench", console=False,
-          icon=icon, version=version_info, upx=False)
-coll = COLLECT(exe, a.binaries, a.datas, name="DicomWorkbench", upx=False)
+if MAC:
+    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="DicomWorkbench", console=False, upx=False)
+    coll = COLLECT(exe, a.binaries, a.datas, name="DicomWorkbench", upx=False)
+    app = BUNDLE(coll, name="DICOM Workbench.app",
+                 icon=str(ROOT / "dicom_workbench" / "assets" / "app@2x.png"),   # 有 Pillow 时自动转 .icns
+                 bundle_identifier="com.holacare.dicomworkbench",
+                 info_plist={"CFBundleShortVersionString": VERSION, "CFBundleVersion": VERSION,
+                             "NSHighResolutionCapable": True, "NSRequiresAquaSystemAppearance": False,
+                             "LSMinimumSystemVersion": "11.0"})
+else:
+    icon = str(ROOT / "dicom_workbench" / "assets" / "app.ico")
 
-# 单文件便携版
-exe_portable = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="DicomWorkbench_portable",
-                   console=False, icon=icon, version=version_info, upx=False, runtime_tmpdir=None)
+    # 目录版
+    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="DicomWorkbench", console=False,
+              icon=icon, version=version_info, upx=False)
+    coll = COLLECT(exe, a.binaries, a.datas, name="DicomWorkbench", upx=False)
+
+    # 单文件便携版
+    exe_portable = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="DicomWorkbench_portable",
+                       console=False, icon=icon, version=version_info, upx=False, runtime_tmpdir=None)

@@ -22,8 +22,9 @@ SUCCESS = "#3DD68C"
 WARN = "#F5A524"
 ERROR = "#F05252"
 
-FONT_FAMILY = "Microsoft YaHei UI"
-MONO_FAMILY = "Cascadia Mono, Consolas"
+MAC = sys.platform == "darwin"
+FONT_FAMILY = "PingFang SC" if MAC else "Microsoft YaHei UI"
+MONO_FAMILY = "Menlo" if MAC else "Cascadia Mono, Consolas"
 
 
 def asset(name: str) -> Path:

@@ -1,0 +1,55 @@
+# 在 GitHub 云端 Mac 上测试并打包 macOS 版（Apple 芯片），产物为 .dmg，在本次运行页面的 Artifacts 下载。
+# 触发：推送到 main，或在 GitHub「Actions → Build macOS → Run workflow」手动运行。
+name: Build macOS
+
+on:
+  push:
+    branches: [main, feat/mac-build]
+  workflow_dispatch:
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: 安装依赖
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: 测试
+        run: python -m pytest -q tests
+
+      - name: 界面冒烟测试
+        run: python tools/screenshot.py smoke --offscreen
+
+      - name: 打包 .app
+        run: python -m PyInstaller --noconfirm --clean DicomWorkbench.spec
+
+      - name: 生成 .dmg
+        run: |
+          VERSION=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' dicom_workbench/__init__.py)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir dmg
+          cp -R "dist/DICOM Workbench.app" dmg/
+          ln -s /Applications dmg/Applications   # 打开 dmg 后把程序拖到「应用程序」即可安装
+          hdiutil create -volname "DICOM Workbench" -srcfolder dmg -ov -format UDZO \
+            "DicomWorkbench_${VERSION}_mac_arm64.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DicomWorkbench_${{ env.VERSION }}_mac_arm64
+          path: DicomWorkbench_*_mac_arm64.dmg
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-screenshots
+          path: smoke/*.png
+          if-no-files-found: ignore

@@ -15,7 +15,8 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 if "--offscreen" in sys.argv:
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
-    os.environ.setdefault("QT_QPA_FONTDIR", "C:/Windows/Fonts")
+    if sys.platform == "win32":
+        os.environ.setdefault("QT_QPA_FONTDIR", "C:/Windows/Fonts")
 
 from PySide6.QtCore import QSettings, QTimer  # noqa: E402
 from PySide6.QtGui import QFont, QIcon  # noqa: E402
